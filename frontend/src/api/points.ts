@@ -27,6 +27,12 @@ export const pointsApi = {
 
   remove: (id: string) => request<void>(`/api/points/${id}`, { method: 'DELETE' }),
 
+  /** Download link for what the table shows: same filters and order, no paging (the server sets the file name). */
+  exportUrl: (query: PointQuery, format: 'geojson' | 'csv') => {
+    const { page: _page, pageSize: _pageSize, ...filters } = query;
+    return `/api/points/export${toQueryString({ ...filters, format })}`;
+  },
+
   /** URL template for the OpenLayers vector source; bbox is EPSG:4326 "minLon,minLat,maxLon,maxLat". */
   featuresUrl: (bbox4326: readonly number[]) => `/api/points/features?bbox=${bbox4326.map((v) => v.toFixed(6)).join(',')}`,
 };

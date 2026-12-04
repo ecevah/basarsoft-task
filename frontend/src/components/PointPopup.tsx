@@ -4,7 +4,7 @@ import { ActionIcon, Badge, Button, Group, Paper, Stack, Text } from '@mantine/c
 import Overlay from 'ol/Overlay';
 import { confirm } from './confirm';
 import { useMap } from '../map/useMap';
-import { format3857, format4326 } from '../map/format';
+import { format3857, format4326, formatDateTime } from '../map/format';
 import { CATEGORY_COLORS } from '../map/styles';
 import { CATEGORY_LABELS, type PointDto } from '../types';
 
@@ -17,8 +17,6 @@ interface PointPopupProps {
   onEdit: (point: PointDto) => void;
   onDelete: (point: PointDto) => Promise<void>;
 }
-
-const dateFormat = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 
 /**
  * Detail popup anchored to the point with an OpenLayers Overlay. React renders the content through a portal into
@@ -80,8 +78,8 @@ export function PointPopup({ point, group, onPage, onClose, onEdit, onDelete }: 
         <Text size="xs" ff="monospace">4326 · {format4326(point.lon, point.lat)}</Text>
         <Text size="xs" ff="monospace">3857 · {format3857(point.x3857, point.y3857)}</Text>
         <Text size="xs" c="dimmed">
-          Oluşturulma: {dateFormat.format(new Date(point.createdAt))}
-          {point.updatedAt && ` · Güncelleme: ${dateFormat.format(new Date(point.updatedAt))}`}
+          Oluşturulma: {formatDateTime(point.createdAt)}
+          {point.updatedAt && ` · Güncelleme: ${formatDateTime(point.updatedAt)}`}
         </Text>
       </Stack>
 

@@ -9,10 +9,12 @@ import { CoordinateBar } from './components/CoordinateBar';
 import { notifyError } from './components/notifyError';
 import { PointFormModal, type PointFormTarget } from './components/PointFormModal';
 import { PointPopup } from './components/PointPopup';
+import { QueryModal } from './components/QueryModal';
 import { Toolbar } from './components/Toolbar';
 import { DECLUSTER_ZOOM } from './map/layers';
 import { MapView } from './map/MapView';
 import { toMapCoordinate } from './map/format';
+import { useHighlight, type HighlightTarget } from './map/useHighlight';
 import { useMap } from './map/useMap';
 import { useActiveTool, type Tool } from './tools/useActiveTool';
 import { useAddPointTool } from './tools/useAddPointTool';
@@ -28,9 +30,12 @@ export default function App() {
   // Points that share one spot and can no longer be split by zooming; the popup pages through them.
   const [popupGroup, setPopupGroup] = useState<{ ids: string[]; index: number } | null>(null);
   const [editTarget, setEditTarget] = useState<PointFormTarget | null>(null);
+  const [queryOpen, setQueryOpen] = useState(false);
+  const [highlighted, setHighlighted] = useState<readonly HighlightTarget[]>([]);
   const addPoint = useAddPointTool(tool === 'addPoint');
   usePointerCursor(tool === 'none');
   usePointsLoadErrorNotification();
+  useHighlight(highlighted);
 
   // The form shows either the point being edited or the location just picked with "Add Point".
   const formTarget: PointFormTarget | null =
@@ -75,6 +80,7 @@ export default function App() {
         if (!hit) {
           setLastClick(coordinate);
           closePopup();
+          setHighlighted([]);
           return;
         }
         const members = hit.get('features') as FeatureLike[];
@@ -95,6 +101,16 @@ export default function App() {
     const view = handles!.map.getView();
     const extent = boundingExtent(members.map((f) => (f.getGeometry() as Point).getCoordinates()));
     view.fit(extent, { padding: [60, 60, 60, 60], maxZoom: DECLUSTER_ZOOM, duration: 500 });
+  }
+
+  /** Query table row: fly to the point at a zoom where it is drawn on its own, ring it and open its popup. */
+  function handleLocate(point: PointDto) {
+    setQueryOpen(false);
+    setHighlighted([point]);
+    setPopupPoint(point);
+    setPopupGroup(null);
+    const view = handles!.map.getView();
+    view.animate({ center: [point.x3857, point.y3857], zoom: Math.max(view.getZoom() ?? 0, DECLUSTER_ZOOM), duration: 800 });
   }
 
   function handleToggle(next: Tool) {
@@ -124,6 +140,7 @@ export default function App() {
       await pointsApi.remove(point.id);
       notifications.show({ color: 'green', title: 'Nokta silindi', message: `${point.name} (${point.code})` });
       closePopup();
+      setHighlighted((targets) => targets.filter((t) => t.id !== point.id));
       refreshPoints();
     } catch (error) {
       notifyError(error, 'Nokta silinemedi');
@@ -132,7 +149,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <Toolbar tool={tool} onToggle={handleToggle} />
+      <Toolbar tool={tool} onToggle={handleToggle} onQuery={() => setQueryOpen(true)} />
       <MapView>
         <PointPopup
           point={popupPoint}
@@ -145,6 +162,7 @@ export default function App() {
       </MapView>
       <CoordinateBar lastClick={lastClick} />
       <PointFormModal target={formTarget} onClose={handleFormClose} onSaved={handleSaved} />
+      <QueryModal opened={queryOpen} onClose={() => setQueryOpen(false)} onLocate={handleLocate} />
     </div>
   );
 }
