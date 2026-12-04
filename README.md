@@ -4,6 +4,21 @@ Türkiye üzerinde nokta verisi yöneten tek sayfalık bir CBS uygulaması: OSM 
 sorgulanır, güncellenir, silinir; buffer, dikdörtgen ve poligon ile mekânsal seçim yapılır; sonuçlar GeoJSON/CSV
 olarak dışa aktarılır. Backend ASP.NET Core 10 + PostgreSQL/PostGIS, frontend React 18 + OpenLayers 10.
 
+## Ekran görüntüleri
+
+![Genel görünüm: Türkiye, cluster'lar, lejant, altta fare ve son tıklama koordinatları](docs/screenshots/01-genel.webp)
+
+| | |
+|---|---|
+| ![Nokta popup'ı: iki koordinat sistemi, açıklama, düzenle ve sil](docs/screenshots/02-nokta-popup.webp) | ![Nokta ekleme formu](docs/screenshots/03-nokta-ekle.webp) |
+| Nokta popup'ı (4326 ve 3857) | Nokta ekleme |
+| ![Noktaları sorgula tablosu](docs/screenshots/04-sorgu.webp) | ![5000 m tampon, merkez Kızılay Bölge Ofisi'ne yapışmış](docs/screenshots/05-buffer.webp) |
+| Noktaları sorgula | Tampon (5000 m, merkez noktaya yapışık) |
+| ![Marmara üzerinde poligon sorgusu](docs/screenshots/06-poligon.webp) | ![Ankara–İstanbul jeodezik uzunluk ölçümü](docs/screenshots/07-olcum.webp) |
+| Poligon sorgusu | Jeodezik uzunluk ölçümü |
+| ![Katmanlar paneli: il sınırları açık, altlık önizlemeleri](docs/screenshots/08-katmanlar.webp) | ![Telefonda tampon sonucu alt panelde](docs/screenshots/09-mobil.webp) |
+| Katmanlar ve altlıklar | Telefon (390 px) |
+
 ## Hızlı başlangıç (Docker)
 
 ```bash
@@ -189,6 +204,10 @@ sayılarının değişmediği tarayıcıda doğrulandı.
   cluster dahil) varsa merkez o noktanın koordinatı olur ve panel başlığında noktanın adı görünür; yoksa tıklanan
   yer merkez alınır.
 - **"Son tıklama" her tıklamada güncellenir:** araç aktif değilken bir noktaya ya da cluster'a tıklamak da dahil.
+- **Koordinat satırının yüksekliği içeriğe göre değişmez.** Harita ekranın geri kalanını kapladığı için satır ilk
+  koordinat yazıldığında uzasaydı harita dokunma ile tıklama olayı arasında küçülür, OpenLayers tıklamayı parmağın
+  ~20 px uzağına koyardı (telefonda tampon merkezi noktaya yapışmıyordu). Değer her zaman en uzun hâlinin (66
+  karakter) genişliğini ayırır; telefonda iki sistem iki ayrı satırdadır.
 - **Ölçüm aracı jeodeziktir.** "Ölçüm ▾" → Uzunluk (çizgi) veya Alan (poligon): köşelere tıklanır, çift
   tıklayarak bitirilir; Backspace son köşeyi geri alır, Esc araçtan çıkar. Değer `ol/sphere`'in `getLength` /
   `getArea` fonksiyonlarıyla küre üzerinde hesaplanır; EPSG:3857'deki düzlemsel ölçü Türkiye'de uzunluğu ~%30,
