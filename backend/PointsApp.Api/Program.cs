@@ -1,17 +1,18 @@
+using PointsApp.Infrastructure;
+using PointsApp.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddControllers();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
 app.MapControllers();
 
-app.Run();
+await DatabaseInitializer.InitializeAsync(app.Services, seed: app.Environment.IsDevelopment());
+
+await app.RunAsync();
+
+public partial class Program;
