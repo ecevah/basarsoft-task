@@ -13,8 +13,7 @@ namespace PointsApp.Tests.Integration;
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder()
-        .WithImage("imresamu/postgis:16-3.4")
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("imresamu/postgis:16-3.4")
         .WithDatabase("points")
         .WithUsername("points")
         .WithPassword("points")
