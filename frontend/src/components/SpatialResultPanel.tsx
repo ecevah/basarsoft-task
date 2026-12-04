@@ -6,7 +6,7 @@ import { CATEGORY_LABELS, type SpatialItem } from '../types';
 import { useIsMobile } from '../useIsMobile';
 
 export interface SpatialResult {
-  /** What was asked, e.g. "500 m buffer", "Dikdörtgen", "Poligon". */
+  /** What was asked, e.g. "500 m tampon", "Dikdörtgen", "Poligon". */
   title: string;
   /** null while the request is running. */
   items: SpatialItem[] | null;

@@ -42,7 +42,7 @@ const AREA_EMPTY_HINT = 'Çizilen alanın içinde nokta yok. Daha geniş bir ala
 function bufferEmptyHint(radius: BufferRadius): string {
   const larger = BUFFER_RADII.find((r) => r > radius);
   return larger
-    ? `${radius} m içinde nokta yok. Buffer menüsünden ${larger} m seçin ya da başka bir yere tıklayın.`
+    ? `${radius} m içinde nokta yok. Tampon menüsünden ${larger} m seçin ya da başka bir yere tıklayın.`
     : `${radius} m içinde nokta yok. Başka bir yere tıklayın.`;
 }
 
@@ -140,7 +140,7 @@ export default function App() {
         const mapHeight = handles.map.getSize()?.[1] ?? 0;
         const padding = isMobile ? [110, 24, mapHeight / 2 + 24, 24] : [80, 380, 80, 80];
         handles.map.getView().fit(circle.getExtent(), { padding, duration: 500 });
-        const title = snapped ? `${bufferRadius} m buffer · ${snapped.get('name') as string}` : `${bufferRadius} m buffer`;
+        const title = snapped ? `${bufferRadius} m tampon · ${snapped.get('name') as string}` : `${bufferRadius} m tampon`;
         void runSpatial(title, bufferEmptyHint(bufferRadius), circle, () => spatialApi.buffer(center.lon, center.lat, bufferRadius));
         return;
       }
@@ -239,7 +239,7 @@ export default function App() {
 
   function handleFormClose() {
     if (editTarget) setEditTarget(null);
-    else addPoint.clear(); // keep "Add Point" active so another location can be picked
+    else addPoint.clear(); // keep "Nokta ekle" active so another location can be picked
   }
 
   async function handleDelete(point: PointDto) {

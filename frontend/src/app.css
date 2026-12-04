@@ -139,7 +139,7 @@ body {
  * - up to 84em (1344 px): no subtitle or dividers, tighter spacing, Export shrinks to an icon;
  * - up to 67em (1072 px): every button is icon-only (the label stays as aria-label and as the hover title);
  * - up to 48em (768 px): see the narrow-screen block below.
- * The widths leave room for the longest active label ("Measure: uzunluk").
+ * The widths leave room for the longest active label ("Ölçüm: uzunluk").
  */
 @media (max-width: 84em) {
   .toolbar {

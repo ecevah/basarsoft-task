@@ -9,7 +9,7 @@ export function ToolHint({ tool, bufferRadius }: { tool: Tool; bufferRadius: Buf
   const text: Record<Tool, string | null> = {
     none: null,
     addPoint: 'Eklemek için haritada bir konuma tıklayın · Esc: çık',
-    buffer: `${bufferRadius} m buffer: merkez için haritaya tıklayın · Esc: çık`,
+    buffer: `${bufferRadius} m tampon: merkez için haritaya tıklayın · Esc: çık`,
     rectangle: 'Dikdörtgen: bir köşeye, sonra karşı köşeye tıklayın · Esc: iptal',
     polygon: 'Poligon: köşelere tıklayın, çift tıklayarak bitirin · Backspace: son köşeyi geri al · Esc: iptal',
     measureLength: 'Uzunluk ölçümü: noktalara tıklayın, çift tıklayarak bitirin · Backspace: son noktayı geri al · Esc: çık',

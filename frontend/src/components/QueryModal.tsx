@@ -195,7 +195,7 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
                 <Table.Td colSpan={COLUMNS}>
                   <Stack align="center" gap={6} py="md">
                     <Text c="dimmed" ta="center">
-                      {hasFilters ? 'Filtreye uyan nokta yok.' : 'Henüz nokta yok. "Add Point" ile haritaya tıklayarak ekleyebilirsiniz.'}
+                      {hasFilters ? 'Filtreye uyan nokta yok.' : 'Henüz nokta yok. "Nokta ekle" ile haritaya tıklayarak ekleyebilirsiniz.'}
                     </Text>
                     {hasFilters && (
                       <Button size="xs" variant="light" onClick={clearFilters}>

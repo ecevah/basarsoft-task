@@ -24,14 +24,14 @@ interface ToolbarProps {
 }
 
 /**
- * Header card above the map. Button labels match the assignment text exactly ("Add Point", "Query Points"); the rest
- * of the UI is Turkish. Tools are grouped: data, spatial selection, measuring; export sits at the far end.
- * "Katmanlar" (Layers) is a map control, in the map's bottom-right corner (LayerPanel).
+ * Header card above the map. Labels are Turkish; each button also carries its name from the assignment text ("Add
+ * Point", "Query Points", …) in aria-label and title. Tools are grouped: data, spatial selection, measuring; export
+ * sits at the far end. "Katmanlar" (Layers) is a map control, in the map's bottom-right corner (LayerPanel).
  */
 export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: ToolbarProps) {
   const measuring = tool === 'measureLength' || tool === 'measureArea';
-  const bufferLabel = tool === 'buffer' ? `Buffer ${bufferRadius} m` : 'Buffer';
-  const measureLabel = tool === 'measureLength' ? 'Measure: uzunluk' : tool === 'measureArea' ? 'Measure: alan' : 'Measure';
+  const bufferLabel = tool === 'buffer' ? `Tampon ${bufferRadius} m` : 'Tampon';
+  const measureLabel = tool === 'measureLength' ? 'Ölçüm: uzunluk' : tool === 'measureArea' ? 'Ölçüm: alan' : 'Ölçüm';
 
   return (
     <header className="toolbar">
@@ -49,12 +49,12 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
         </div>
       </div>
       <div className="toolbar-tools">
-        <Button {...toolbarButton(<IconMapPinPlus {...ICON} />, 'Add Point', tool === 'addPoint')} onClick={() => onToggle('addPoint')} />
-        <Button {...toolbarButton(<IconTable {...ICON} />, 'Query Points')} onClick={onQuery} />
+        <Button {...toolbarButton(<IconMapPinPlus {...ICON} />, 'Nokta ekle', 'Add Point', tool === 'addPoint')} onClick={() => onToggle('addPoint')} />
+        <Button {...toolbarButton(<IconTable {...ICON} />, 'Noktaları sorgula', 'Query Points')} onClick={onQuery} />
         <span className="toolbar-divider" aria-hidden />
         <Menu position="bottom-start" withinPortal>
           <Menu.Target>
-            <Button {...toolbarButton(<IconCircleDashed {...ICON} />, bufferLabel, tool === 'buffer', true)} />
+            <Button {...toolbarButton(<IconCircleDashed {...ICON} />, bufferLabel, 'Buffer', tool === 'buffer', true)} />
           </Menu.Target>
           <Menu.Dropdown>
             {BUFFER_RADII.map((r) => (
@@ -64,12 +64,12 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
             ))}
           </Menu.Dropdown>
         </Menu>
-        <Button {...toolbarButton(<IconSquareDashed {...ICON} />, 'Rectangle', tool === 'rectangle')} onClick={() => onToggle('rectangle')} />
-        <Button {...toolbarButton(<IconPolygon {...ICON} />, 'Polygon', tool === 'polygon')} onClick={() => onToggle('polygon')} />
+        <Button {...toolbarButton(<IconSquareDashed {...ICON} />, 'Dikdörtgen', 'Rectangle', tool === 'rectangle')} onClick={() => onToggle('rectangle')} />
+        <Button {...toolbarButton(<IconPolygon {...ICON} />, 'Poligon', 'Polygon', tool === 'polygon')} onClick={() => onToggle('polygon')} />
         <span className="toolbar-divider" aria-hidden />
         <Menu position="bottom-start" withinPortal>
           <Menu.Target>
-            <Button {...toolbarButton(<IconRuler2 {...ICON} />, measureLabel, measuring, true)} />
+            <Button {...toolbarButton(<IconRuler2 {...ICON} />, measureLabel, 'Measure', measuring, true)} />
           </Menu.Target>
           <Menu.Dropdown>
             <Menu.Item onClick={() => onToggle('measureLength')} fw={tool === 'measureLength' ? 700 : undefined}>
@@ -83,7 +83,7 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
         <span className="toolbar-spacer" aria-hidden />
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
-            <Button {...toolbarButton(<IconDownload {...ICON} />, 'Export', undefined, true)} />
+            <Button {...toolbarButton(<IconDownload {...ICON} />, 'Dışa aktar', 'Export', undefined, true)} />
           </Menu.Target>
           <Menu.Dropdown>
             <Menu.Label>Tüm noktalar</Menu.Label>
