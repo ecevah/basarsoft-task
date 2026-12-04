@@ -165,6 +165,10 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         var wildcard = (await _client.GetFromJsonAsync<PagedResult<PointDto>>("/api/points?code=_"))!;
         Assert.Equal(0, wildcard.Total); // '_' is matched literally, not as a LIKE wildcard
 
+        await Created(Point("Z_9", 29.0, 41.0, "Alt Çizgili Kod"));
+        var literal = (await _client.GetFromJsonAsync<PagedResult<PointDto>>("/api/points?code=z_9"))!;
+        Assert.Equal("Z_9", Assert.Single(literal.Items).Code); // and it still matches a real '_'
+
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/points?sort=location")).StatusCode);
     }
 

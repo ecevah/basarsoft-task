@@ -22,9 +22,9 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
     {
         var query = db.Points.AsNoTracking();
         if (filter.Name is not null)
-            query = query.Where(p => EF.Functions.ILike(p.Name, Contains(filter.Name)));
+            query = query.Where(p => EF.Functions.ILike(p.Name, Contains(filter.Name), LikeEscape));
         if (filter.Code is not null)
-            query = query.Where(p => EF.Functions.ILike(p.Code, Contains(filter.Code)));
+            query = query.Where(p => EF.Functions.ILike(p.Code, Contains(filter.Code), LikeEscape));
         if (filter.Category is { } category)
             query = query.Where(p => p.Category == category);
 
@@ -129,6 +129,9 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
             throw PointService.DuplicateCode(code);
         }
     }
+
+    // Without an explicit escape character Npgsql emits ESCAPE '', and Contains()'s backslashes would be literal.
+    private const string LikeEscape = @"\";
 
     /// <summary>Escapes LIKE wildcards so user input is matched literally, then wraps it in %…%.</summary>
     private static string Contains(string term) =>
