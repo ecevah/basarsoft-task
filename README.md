@@ -1,6 +1,120 @@
 # Başarsoft Aday Ödevi — OpenLayers CBS Web Harita Uygulaması
 
-> README is being written; the full version (setup, architecture, API, GIS decisions, tests, performance) comes with the delivery.
+Türkiye üzerinde nokta verisi yöneten tek sayfalık bir CBS uygulaması: OSM altlığında noktalar eklenir,
+sorgulanır, güncellenir, silinir; buffer, dikdörtgen ve poligon ile mekânsal seçim yapılır; sonuçlar GeoJSON/CSV
+olarak dışa aktarılır. Backend ASP.NET Core 10 + PostgreSQL/PostGIS, frontend React 18 + OpenLayers 10.
+
+## Hızlı başlangıç (Docker)
+
+```bash
+docker compose up --build
+```
+
+- Uygulama: http://localhost:8080
+- API dokümantasyonu (Swagger): http://localhost:8080/swagger
+
+İlk açılışta veritabanı migration'ları uygulanır ve tablo boşsa 30 demo noktası eklenir. Veriyi sıfırlamak için
+`docker compose down -v`. Host portları doluysa: `WEB_PORT=8081 DB_PORT=5434 docker compose up --build`.
+
+## Geliştirme ortamı
+
+Gereksinimler: .NET 10 SDK, Node.js 20.19+ (22.12+ veya 24 önerilir), Docker.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+dotnet run --project backend/PointsApp.Api
+```
+
+```bash
+cd frontend && npm ci && npm run dev
+```
+
+| Servis | Adres |
+|---|---|
+| Frontend (Vite) | http://localhost:5173 (`/api` isteklerini API'ye yönlendirir, CORS gerekmez) |
+| API | http://localhost:5080, Swagger: http://localhost:5080/swagger |
+| PostgreSQL/PostGIS | `localhost:5433` (5432'deki yerel bir Postgres ile çakışmasın diye) |
+
+Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler (`Points:SeedDemoData`).
+
+## Mimari
+
+```
+backend/
+  PointsApp.Api/             controller'lar, ProblemDetails hata yönetimi, Serilog, Swagger
+  PointsApp.Application/     domain (MapPoint), validasyon (FluentValidation), PointService, GeoJSON/CSV yazıcılar,
+                             koordinat dönüşümü (WebMercator), tek GeometryFactory (SRID 4326)
+  PointsApp.Infrastructure/  EF Core + Npgsql/NetTopologySuite, migration, PostGIS sorguları, seed
+  PointsApp.Tests/           unit testler + Testcontainers ile gerçek PostGIS üzerinde integration testler
+frontend/src/
+  api/          fetch sarmalayıcı (ProblemDetails → ApiError), points / spatial istemcileri
+  map/          harita kurulumu, katmanlar, stiller, MapContext, highlight/sketch hook'ları
+  tools/        araç durumu ve araç hook'ları (Add Point, buffer imleci, dikdörtgen/poligon çizimi)
+  components/   toolbar, form modal'ı, popup, sorgu tablosu, sonuç paneli, katman paneli, ErrorBoundary
+db/             10k performans seed'i, EXPLAIN betikleri ve çıktıları, performans ölçümü
+```
+
+Bağımlılık yönü `Api → Application ← Infrastructure`: Application, veritabanını `IPointRepository` arayüzü
+üzerinden görür; PostGIS'e özgü SQL yalnızca Infrastructure'dadır.
+
+## API
+
+| Method | Yol | Amaç |
+|---|---|---|
+| GET | `/api/points?name=&code=&category=&sort=&dir=&page=&pageSize=` | Tablo: filtre, sıralama, sayfalama (sunucu tarafında) |
+| GET | `/api/points/{id}` | Tek kayıt |
+| POST | `/api/points?force=false` | Ekle; 10 m içinde nokta varsa 409 `near-duplicate`, `force=true` ile yine de eklenir |
+| PUT | `/api/points/{id}?force=false` | Güncelle (konum dahil) |
+| DELETE | `/api/points/{id}` | Sil |
+| GET | `/api/points/features?bbox=minLon,minLat,maxLon,maxLat` | Harita katmanı, RFC 7946 FeatureCollection |
+| POST | `/api/spatial/buffer` | `{ lon, lat, radiusMeters }` (500/1000/5000), en yakından sıralı, `distanceMeters` ile |
+| POST | `/api/spatial/within` | `{ geometry: Polygon }` (GeoJSON, EPSG:4326), sınırdaki noktalar dahil |
+| GET | `/api/points/export?format=geojson\|csv&<tablo filtreleri>` | Dışa aktarma (CSV: UTF-8 BOM, `;` ayraç) |
+| GET | `/api/meta/categories` | Kategori listesi |
+| GET | `/api/health` | Veritabanı kontrolü |
+
+Her hata RFC 7807 ProblemDetails olarak döner (`type`, `title`, `detail`, `traceId`; 400'de alan bazında
+`errors`). Kod çakışması 409 `duplicate-code`, yakın nokta 409 `near-duplicate` (en yakın kayıt `nearest` alanında).
+Frontend bu yapıyı okuyarak alan hatalarını form alanlarının altında, yakın nokta uyarısını onay penceresinde gösterir.
+
+## CBS kararları
+
+- **Koordinatlar:** Kaynak veri `location geometry(Point, 4326)`'dır. PDF iki koordinat sisteminin de
+  saklanmasını istediği için `x3857`/`y3857` kolonları var; ama bunlar PostgreSQL **generated column**'dur
+  (`ST_X(ST_Transform(location, 3857))`). Değeri veritabanı türetir, uygulama yazamaz; iki sistemin birbirinden
+  kopması mümkün değildir. C# tarafındaki `WebMercator` dönüşümü, bir integration testinde PostGIS'in hesabıyla
+  1 mm toleransla karşılaştırılır.
+- **Mesafe her zaman geography ile:** EPSG:3857'de ölçek 1/cos(enlem)'dir; Türkiye'de 1,24–1,35. 3857'de
+  "500 birim" çizilen bir daire İzmir'de yaklaşık 390 m'dir. Buffer ve yakınlık kontrolü bu yüzden
+  `ST_DWithin(location::geography, …)` ile metre cinsinden yapılır. Haritadaki daire de aynı şekilde jeodezik
+  çizilir (`Polygon.circular` → 3857'ye dönüşüm); `new Circle(merkez3857, yarıçap)` kullanılmaz.
+- **Poligon içi `ST_Covers`:** `ST_Within` sınırın tam üstündeki noktayı dışarıda sayar. Kullanıcı
+  açısından kenara denk gelen nokta seçilmiş olmalıdır; `ST_Covers(@polygon, location)` sınırı dahil eder ve aynı
+  GIST index'i kullanır. Bir integration testi köşedeki ve kenardaki noktaların bulunduğunu doğrular.
+- **Geçersiz poligon:** Kendini kesen poligon (NTS `IsValid`) 400 ile reddedilir; arayüz "Geçersiz poligon
+  (kenarlar kesişiyor)." bildirimi gösterir. Doğrulama tek yerde, sunucudadır.
+- **Konum güncelleme:** PUT konumu da günceller (PDF "kayıt bilgileri güncellenebilmeli" diyor, konumu hariç
+  tutmuyor). Kod ve yakınlık kontrolleri kaydın kendisini hariç tutar; yoksa kodunu değiştirmeden kaydeden
+  kullanıcı kendi koduyla çakışırdı. 3857 kolonları generated column olduğu için kendiliğinden güncellenir.
+- **Tek GeometryFactory (SRID 4326):** NetTopologySuite'te varsayılan SRID 0'dır ve SRID'i 0 olan bir geometri
+  PostGIS'te "mixed SRID" hatası verir. Bütün geometriler (nokta, buffer merkezi, poligon) tek bir SRID 4326
+  fabrikasından üretilir; bunu da bir integration testi kontrol eder.
+- **GeoJSON (RFC 7946):** `[boylam, enlem]` sırası, `crs` yazılmaz, `id` feature'ın üst seviyesindedir, en fazla
+  7 ondalık. Export dosyası geojson.io gibi araçlarda doğrudan açılır.
+
+## React yaşam döngüsü
+
+Harita `MapView`'in `useEffect`'i içinde bir kez kurulur ve `setState` ile context'e konur; ref yalnızca imperatif
+erişim içindir. Ref'e konsaydı değişimi render tetiklemezdi ve `useEffect(…, [map])` bekleyen araç hook'ları ilk
+render'da `null` görüp bir daha çalışmazdı. Effect'in cleanup'ı `map.setTarget(undefined)` ve `map.dispose()`
+çağırır: StrictMode development'ta effect'i mount → unmount → mount sırasıyla iki kez çalıştırır, cleanup olmasa aynı
+div'e iki harita bağlanırdı. Her araç hook'u eklediğini kendi cleanup'ında geri alır (`removeInteraction`,
+`unByKey`, keydown dinleyicisi, imleç sınıfı). Haritadaki tek `singleclick` dinleyicisi aktif araca göre dağıtım
+yapar. Araçlar arasında 20 kez geçiş yapıldıktan sonra etkileşim (9) ve dinleyici (12) sayılarının değişmediği
+tarayıcıda doğrulandı.
 
 ## Arayüz davranış notları
 
@@ -88,6 +202,44 @@ veride sunucu tarafı cluster ya da vector tile gerekir.
 
 - **Swagger production'da da açık:** `docker compose` ile çalışırken API dokümantasyonu nginx üzerinden
   `http://localhost:8080/swagger` adresinde erişilebilir; değerlendirme kolaylığı için açık bırakıldı.
+- **Redux yok:** Paylaşılan durum yalnızca harita nesnesi (context) ve `App`'teki birkaç state'ten ibaret;
+  global bir store eklenecek kadar durum yok.
+- **TanStack Query yok:** Az sayıda istek var ve her biri tek bir yerde kullanılıyor. Sorgu tablosu, eski bir
+  yanıtın yenisinin üzerine yazmasını sorgu anahtarıyla engelliyor; mekânsal sorgular sıra numarasıyla.
+- **Turf.js yok:** Mekânsal hesapların hepsi PostGIS'te yapılıyor; istemcide gereken tek geometri (jeodezik daire)
+  OpenLayers'ın `Polygon.circular`'ı ile çiziliyor.
+- **Kimlik doğrulama yok:** Ödevin kapsamında değil.
+
+## Testler
+
+```bash
+cd backend && dotnet test
+```
+
+86 test (Docker gerekir; integration testler Testcontainers ile geçici bir PostGIS container'ı açar):
+
+- **Unit:** `WebMercator` dönüşümü (Ankara referans değeri PostGIS'ten alındı); validasyon kuralları (alan
+  sınırları, kod biçimi, sıralama whitelist'i, sayfalama, buffer yarıçapı, poligon kapalılığı/geçerliliği/köşe
+  sayısı); GeoJSON yazıcı (`crs` yok, `[boylam, enlem]` ve 7 ondalık, `id` üst seviyede); CSV yazıcı (BOM, `;`).
+- **Integration (gerçek PostGIS):** ekleme ve iki koordinat sistemi, yakın nokta 409 → `force` 201, kod çakışması,
+  alan hataları, 404 ProblemDetails, güncellemede kendini hariç tutma (aynı kod/konum 200, başkasının kodu 409,
+  başkasına yakın konum 409 → `force` 200 ve 3857'nin değişmesi), silme, liste filtre/sıralama/sayfalama, bbox
+  GeoJSON, CSV/GeoJSON export, buffer'ın jeodezik olması (450 m var, 550 m yok) ve mesafe sırası, desteklenmeyen
+  yarıçap, poligon sınırındaki noktalar, SRID'li geçerli poligon, geçersiz poligon, C# ↔ PostGIS Mercator eşitliği.
+
+Frontend için otomatik test yok; akışlar tarayıcıda elle doğrulandı. Tip kontrolü ve lint:
+`cd frontend && npm run build && npm run lint`.
+
+## Bilinen sınırlamalar
+
+- **Poligon kenarları:** Poligon ekranda (EPSG:3857) çizilir, sorgu 4326'da çalışır; iki köşe arasındaki düz
+  kenar iki sistemde birebir aynı çizgi değildir. Şehir ölçeğinde fark ihmal edilebilir, ülke ölçeğinde kenara
+  çok yakın noktalarda sonuç farklı olabilir. Dikdörtgen etkilenmez (kenarları enlem/boylam çizgileridir).
+- **Türkçe büyük/küçük harf:** Arama `ILIKE` ile yapılır ve veritabanının harf katlaması Türkçe değildir:
+  "izmir" ve "IZMIR" "İzmir"i bulur, ama "kizilay" ve "KIZILAY" "Kızılay"ı bulmaz (ı/I ile i/İ eşleşmez).
+- **Açılış görünümünde tüm noktalar istenir:** Ayrıntısı Performans bölümünde.
+- **Aynı koordinattaki noktalar:** Yakın nokta uyarısı onaylanarak aynı yere birden fazla nokta eklenebilir.
+  Bunlar en yakın zoomda da tek cluster olarak kalır; tıklanınca popup "1 / N aynı konumda" ile aralarında gezdirir.
 
 ## Üçüncü taraf veri ve lisans
 
