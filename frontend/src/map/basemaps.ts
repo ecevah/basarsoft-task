@@ -22,18 +22,22 @@ export const BASEMAP_TITLES: Record<BasemapKey, string> = {
   none: 'Altlık yok',
 };
 
+// attributionsCollapsible: false keeps the credit always on the map, as OSM's own source does; by default OpenLayers
+// hides the attribution of other sources behind an "i" button.
 const SOURCES: Record<Exclude<BasemapKey, 'none'>, () => TileSource> = {
   osm: () => new OSM(), // brings its own "© OpenStreetMap contributors"
   esri: () =>
     new XYZ({
       url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       maxZoom: 19,
+      attributionsCollapsible: false,
       attributions: 'Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
     }),
   hot: () =>
     new XYZ({
       url: 'https://{a-c}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
       maxZoom: 19,
+      attributionsCollapsible: false,
       attributions:
         '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles style by ' +
         '<a href="https://www.hotosm.org/">Humanitarian OpenStreetMap Team</a> hosted by ' +
@@ -43,6 +47,7 @@ const SOURCES: Record<Exclude<BasemapKey, 'none'>, () => TileSource> = {
     new XYZ({
       url: 'https://{a-c}.tile.opentopomap.org/{z}/{x}/{y}.png',
       maxZoom: 17,
+      attributionsCollapsible: false,
       attributions:
         'Map data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | ' +
         'Map style: © <a href="https://opentopomap.org">OpenTopoMap</a> ' +
