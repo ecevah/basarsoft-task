@@ -55,7 +55,8 @@ app.UseSwaggerUI();
 
 app.MapControllers();
 
-await DatabaseInitializer.InitializeAsync(app.Services, seed: app.Environment.IsDevelopment());
+var seedDemoData = app.Configuration.GetValue<bool>($"{PointsOptions.SectionName}:{nameof(PointsOptions.SeedDemoData)}");
+await DatabaseInitializer.InitializeAsync(app.Services, seed: seedDemoData);
 
 await app.RunAsync();
 

@@ -9,4 +9,7 @@ public sealed class PointsOptions
 
     /// <summary>Upper bound on polygon vertices accepted by the within query.</summary>
     public int MaxPolygonVertices { get; set; } = 1000;
+
+    /// <summary>Insert the 30 demo points at startup when the table is empty (Development and docker compose).</summary>
+    public bool SeedDemoData { get; set; }
 }
