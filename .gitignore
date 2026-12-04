@@ -22,3 +22,6 @@ dist/
 
 # Local assistant notes (not part of the deliverable)
 CLAUDE.md
+
+# Local tool config
+.claude/
