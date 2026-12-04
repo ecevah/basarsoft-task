@@ -59,9 +59,19 @@ Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler
 
 Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-map.md](docs/requirements-map.md)
 
-**Opsiyoneller:** Docker (db + api + web), sunucu tarafı bbox sorgusu, 10 000+ kayıt yaklaşımı (GIST index'ler,
-EXPLAIN ve ölçümler aşağıda), loglama (Serilog), unit/integration testler ve çizim sırasında undo (Backspace)
-yapıldı. WKT/GeoJSON import, ölçüm aracı, redo ve kimlik doğrulama yapılmadı.
+**Opsiyonel geliştirmeler:**
+
+| Madde | Durum | Not |
+|---|---|---|
+| WKT / GeoJSON import | Yapılmadı | Süre zorunlu maddelere ve PostGIS kanıtlarına ayrıldı |
+| Docker container | Yapıldı | db + api + web (nginx), `docker compose up --build` |
+| Ölçüm aracı | Yapıldı | "Measure ▾" → Uzunluk / Alan; `ol/sphere` ile jeodezik uzunluk ve alan, etiket şeklin üstünde |
+| Undo / Redo | Undo yapıldı | Poligon ve ölçüm çiziminde Backspace son köşeyi geri alır; redo yok |
+| Sunucu tarafında bbox filtreli sorgu | Yapıldı | `GET /api/points/features?bbox=`, GIST index |
+| 10 000+ kayıt performans yaklaşımı | Yapıldı | GIST index'ler, cluster, bbox stratejisi; EXPLAIN ve ölçümler aşağıda |
+| Basit authentication | Yapılmadı | Ödevin kapsamında değil (Bilinçli tercihler) |
+| Loglama | Yapıldı | Serilog, istek başına tek satır; 4xx Warning, 5xx Error |
+| Unit / integration test | Yapıldı | 93 test, gerçek PostGIS ile (Testcontainers) |
 
 ## Mimari
 
@@ -75,7 +85,7 @@ backend/
 frontend/src/
   api/          fetch sarmalayıcı (ProblemDetails → ApiError), points / spatial istemcileri
   map/          harita kurulumu, katmanlar, stiller, MapContext, highlight/sketch hook'ları
-  tools/        araç durumu ve araç hook'ları (Add Point, buffer imleci, dikdörtgen/poligon çizimi)
+  tools/        araç durumu ve araç hook'ları (Add Point, buffer imleci, dikdörtgen/poligon çizimi, ölçüm)
   components/   toolbar, form modal'ı, popup, sorgu tablosu, sonuç paneli, katman paneli, ErrorBoundary
 db/             10k performans seed'i, EXPLAIN betikleri ve çıktıları, performans ölçümü
 ```
@@ -163,8 +173,8 @@ render'da `null` görüp bir daha çalışmazdı. Effect'in cleanup'ı `map.setT
 çağırır: StrictMode development'ta effect'i mount → unmount → mount sırasıyla iki kez çalıştırır, cleanup olmasa aynı
 div'e iki harita bağlanırdı. Her araç hook'u eklediğini kendi cleanup'ında geri alır (`removeInteraction`,
 `unByKey`, keydown dinleyicisi, imleç sınıfı). Haritadaki tek `singleclick` dinleyicisi aktif araca göre dağıtım
-yapar. Araçlar arasında 20 kez geçiş yapıldıktan sonra etkileşim (9) ve dinleyici (12) sayılarının değişmediği
-tarayıcıda doğrulandı.
+yapar. Araçlar arasında (ölçüm araçları dahil) 50 kez geçiş yapıldıktan sonra etkileşim (9), katman (5) ve dinleyici (12)
+sayılarının değişmediği tarayıcıda doğrulandı.
 
 ## Arayüz davranış notları
 
@@ -177,6 +187,11 @@ tarayıcıda doğrulandı.
   cluster dahil) varsa merkez o noktanın koordinatı olur ve panel başlığında noktanın adı görünür; yoksa tıklanan
   yer merkez alınır.
 - **"Son tıklama" her tıklamada güncellenir:** araç aktif değilken bir noktaya ya da cluster'a tıklamak da dahil.
+- **Ölçüm aracı jeodeziktir.** "Measure ▾" → Uzunluk (çizgi) veya Alan (poligon): köşelere tıklanır, çift
+  tıklayarak bitirilir; Backspace son köşeyi geri alır, Esc araçtan çıkar. Değer `ol/sphere`'in `getLength` /
+  `getArea` fonksiyonlarıyla küre üzerinde hesaplanır; EPSG:3857'deki düzlemsel ölçü Türkiye'de uzunluğu ~%30,
+  alanı ~%65 büyük gösterirdi (Ankara–İstanbul: 351 km yerine 462 km). Etiket çizginin son köşesinde, poligonun
+  içinde durur; ölçüm bir sonrakine başlanana ya da araçtan çıkılana kadar kalır. Ölçüm sunucuya gitmez.
 - **Vurgu statik bir halkadır.** Bulunan noktalar kırmızı bir halkayla işaretlenir; nabız (pulse) animasyonu bilinçli
   olarak eklenmedi.
 

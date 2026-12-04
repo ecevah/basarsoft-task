@@ -127,8 +127,8 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 |---|---|---|---|---|---|
 | WKT / GeoJSON import | — | — | — | — | ✖ Kapsam dışı: süre MUST maddelerine ve kanıtlanabilir PostGIS kalitesine ayrıldı. README'de belirtildi. |
 | Docker container | — | `docker-compose.yml` (`db`: `imresamu/postgis:16-3.4`, amd64 + arm64) | `api` + `web` (nginx) servisleri, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` | `docker compose up --build`, temiz volume | ✅ |
-| Ölçüm aracı (uzunluk / alan) | — | — | — | — | ✖ Kapsam dışı (plan kararı) |
-| Undo/Redo (çizim sırasında) | — | — | `web/tools/useDrawSelectTool.ts` (`Backspace` → `draw.removeLastPoint()`; redo yok) | elle (tarayıcı) | ✅ undo · ✖ redo |
+| Ölçüm aracı (uzunluk / alan) | — (istemci tarafı) | — | `web/tools/useMeasureTool.ts` (`Draw` LineString/Polygon, `ol/sphere` `getLength`/`getArea`, etiket şeklin üstünde), `web/components/Toolbar.tsx` (Measure ▾) | elle (tarayıcı): Ankara–İstanbul 351,14 km (haversine ile aynı), 30–34°D × 38–40°K kutusu ≈ 77 390 km²; 50 araç geçişinden sonra 9 etkileşim | ✅ |
+| Undo/Redo (çizim sırasında) | — | — | `web/tools/useDrawSelectTool.ts`, `web/tools/useMeasureTool.ts` (`Backspace` → `draw.removeLastPoint()`; redo yok) | elle (tarayıcı) | ✅ undo · ✖ redo |
 | Sunucu tarafında bbox filtreli sorgu | `GET /api/points/features?bbox=minLon,minLat,maxLon,maxLat` | `PointRepository.cs` (`InBboxAsync`, `location && ST_MakeEnvelope`, GIST) | `VectorSource` `bbox` strategy + `transformExtent` | `PointsApiTests.Features_returns_rfc7946_collection_limited_to_bbox` | ✅ |
 | 10.000+ kayıt performans yaklaşımı | aynı endpoint'ler | `db/seed-10k.sql`, `db/explain.sql`, `db/explain-pitfalls.sql`, GIST index'leri (`ix_points_location`, `ix_points_location_geog`), sunucu tarafı sayfalama | cluster (zoom 17'de çözülür) + stil cache + bbox strategy | Kanıt: `db/explain/explain-10k.txt`, `db/explain/index-pitfalls-10k.txt`, `db/perf/api-10k.txt`, `db/perf/browser-10k.md` (otomatik test değil) | ✅ README'de EXPLAIN ve performans tabloları |
 | Basit authentication | — | — | — | — | ✖ Bilinçli olarak yok. README'de belirtildi. |
