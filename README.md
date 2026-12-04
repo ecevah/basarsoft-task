@@ -42,8 +42,7 @@ Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler
 
 ## Ödev gereksinimleri
 
-Ödev PDF'indeki maddelerin nasıl karşılandığı. "Elle" yazan satırlar tarayıcıda doğrulandı; dosya ve test bazında
-ayrıntılı eşleme `docs/requirements-map.md` içindedir.
+Ödev PDF'indeki maddelerin nasıl karşılandığı. "Elle" yazan satırlar tarayıcıda doğrulandı.
 
 | # | Gereksinim | Nasıl karşılandı | Doğrulama |
 |---|---|---|---|
@@ -57,6 +56,8 @@ ayrıntılı eşleme `docs/requirements-map.md` içindedir.
 | 8 | Dışa aktarma | Tablodaki filtrelerle GeoJSON (RFC 7946) ve CSV; mekânsal sonuç panelinden seçili noktaların GeoJSON'u | Unit (GeoJSON/CSV yazıcı), integration (3 export testi) |
 | 9 | Katman yönetimi | OSM, nokta katmanı, Türkiye il sınırları (geoBoundaries); "Layers" ile açma/kapama | Elle |
 | 10 | Teknik beklentiler | Katmanlı backend, RFC 7807 hata yanıtları, istemci ve sunucuda aynı form kuralları, README | 93 test, `npm run build` + `npm run lint` uyarısız |
+
+Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-map.md](docs/requirements-map.md)
 
 **Opsiyoneller:** Docker (db + api + web), sunucu tarafı bbox sorgusu, 10 000+ kayıt yaklaşımı (GIST index'ler,
 EXPLAIN ve ölçümler aşağıda), loglama (Serilog), unit/integration testler ve çizim sırasında undo (Backspace)
