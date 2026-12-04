@@ -65,3 +65,23 @@ body,
   min-width: 260px;
   max-width: 320px;
 }
+
+.spatial-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 320px;
+  max-height: calc(100% - 24px);
+  overflow: hidden;
+}
+
+.tool-hint {
+  position: absolute;
+  bottom: 36px; /* above the scale line and attribution, clear of the result panel */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+  white-space: nowrap;
+}

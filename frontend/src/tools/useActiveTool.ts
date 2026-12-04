@@ -11,6 +11,7 @@ export function useActiveTool() {
   const [tool, setTool] = useState<Tool>('none');
 
   const toggle = useCallback((next: Tool) => setTool((current) => (current === next ? 'none' : next)), []);
+  const activate = useCallback((next: Tool) => setTool(next), []);
   const reset = useCallback(() => setTool('none'), []);
 
   useEffect(() => {
@@ -21,5 +22,5 @@ export function useActiveTool() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  return { tool, toggle, reset };
+  return { tool, toggle, activate, reset };
 }

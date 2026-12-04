@@ -1,30 +1,38 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { notifications } from '@mantine/notifications';
 import type { FeatureLike } from 'ol/Feature';
 import type Point from 'ol/geom/Point';
+import { circular } from 'ol/geom/Polygon';
+import type Polygon from 'ol/geom/Polygon';
 import { boundingExtent } from 'ol/extent';
 import { ApiError, NETWORK_ERROR_MESSAGE } from './api/client';
 import { pointsApi } from './api/points';
+import { spatialApi } from './api/spatial';
 import { CoordinateBar } from './components/CoordinateBar';
 import { notifyError } from './components/notifyError';
 import { PointFormModal, type PointFormTarget } from './components/PointFormModal';
 import { PointPopup } from './components/PointPopup';
 import { QueryModal } from './components/QueryModal';
+import { SpatialResultPanel, type SpatialResult } from './components/SpatialResultPanel';
+import { ToolHint } from './components/ToolHint';
 import { Toolbar } from './components/Toolbar';
 import { DECLUSTER_ZOOM } from './map/layers';
 import { MapView } from './map/MapView';
 import { toMapCoordinate } from './map/format';
 import { useHighlight, type HighlightTarget } from './map/useHighlight';
+import { useSketchGeometry } from './map/useSketchGeometry';
 import { useMap } from './map/useMap';
 import { useActiveTool, type Tool } from './tools/useActiveTool';
 import { useAddPointTool } from './tools/useAddPointTool';
+import { useCrosshairCursor } from './tools/useCrosshairCursor';
+import { toGeoJsonPolygon, useDrawSelectTool } from './tools/useDrawSelectTool';
 import { useMapClick } from './tools/useMapClick';
 import { usePointerCursor } from './tools/usePointerCursor';
-import type { MapCoordinate, PointDto } from './types';
+import type { BufferRadius, MapCoordinate, PointDto, SpatialItem } from './types';
 
 export default function App() {
   const handles = useMap();
-  const { tool, toggle, reset } = useActiveTool();
+  const { tool, toggle, activate, reset } = useActiveTool();
   const [lastClick, setLastClick] = useState<MapCoordinate | null>(null);
   const [popupPoint, setPopupPoint] = useState<PointDto | null>(null);
   // Points that share one spot and can no longer be split by zooming; the popup pages through them.
@@ -32,10 +40,22 @@ export default function App() {
   const [editTarget, setEditTarget] = useState<PointFormTarget | null>(null);
   const [queryOpen, setQueryOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<readonly HighlightTarget[]>([]);
+  const [bufferRadius, setBufferRadius] = useState<BufferRadius>(500);
+  // Last buffer/rectangle/polygon query: its shape on the sketch layer, its result in the panel.
+  const [spatial, setSpatial] = useState<SpatialResult | null>(null);
+  const [spatialShape, setSpatialShape] = useState<Polygon | null>(null);
+  const spatialSeq = useRef(0); // only the latest spatial request may write its result
   const addPoint = useAddPointTool(tool === 'addPoint');
   usePointerCursor(tool === 'none');
   usePointsLoadErrorNotification();
   useHighlight(highlighted);
+  useSketchGeometry(spatialShape);
+  useCrosshairCursor(tool === 'buffer');
+  useDrawSelectTool(tool === 'rectangle' || tool === 'polygon' ? tool : null, (polygon3857) =>
+    void runSpatial(tool === 'rectangle' ? 'Dikdörtgen' : 'Poligon', polygon3857, () =>
+      spatialApi.within(toGeoJsonPolygon(polygon3857)),
+    ),
+  );
 
   // The form shows either the point being edited or the location just picked with "Add Point".
   const formTarget: PointFormTarget | null =
@@ -80,7 +100,7 @@ export default function App() {
         if (!hit) {
           setLastClick(coordinate);
           closePopup();
-          setHighlighted([]);
+          if (!spatial) setHighlighted([]); // spatial results keep their rings until "Temizle"
           return;
         }
         const members = hit.get('features') as FeatureLike[];
@@ -91,8 +111,17 @@ export default function App() {
         else zoomToCluster(members);
         return;
       }
+      case 'buffer': {
+        setLastClick(coordinate);
+        // Geodesic circle (same metres as the server's geography ST_DWithin), drawn in the view projection.
+        const circle = circular([coordinate.lon, coordinate.lat], bufferRadius, 64).transform('EPSG:4326', 'EPSG:3857') as Polygon;
+        handles.map.getView().fit(circle.getExtent(), { padding: [80, 380, 80, 80], duration: 500 });
+        void runSpatial(`${bufferRadius} m buffer`, circle, () => spatialApi.buffer(coordinate.lon, coordinate.lat, bufferRadius));
+        return;
+      }
       default:
-        // buffer / rectangle / polygon tools own their clicks (F3b)
+        // rectangle / polygon: the Draw interaction consumes the clicks; only the coordinate bar is updated
+        setLastClick(coordinate);
         return;
     }
   });
@@ -103,14 +132,48 @@ export default function App() {
     view.fit(extent, { padding: [60, 60, 60, 60], maxZoom: DECLUSTER_ZOOM, duration: 500 });
   }
 
-  /** Query table row: fly to the point at a zoom where it is drawn on its own, ring it and open its popup. */
-  function handleLocate(point: PointDto) {
-    setQueryOpen(false);
-    setHighlighted([point]);
+  async function runSpatial(title: string, shape: Polygon, run: () => Promise<{ items: SpatialItem[] }>) {
+    const seq = ++spatialSeq.current;
+    closePopup();
+    setHighlighted([]);
+    setSpatialShape(shape);
+    setSpatial({ title, items: null });
+    try {
+      const { items } = await run();
+      if (seq !== spatialSeq.current) return;
+      setSpatial({ title, items });
+      setHighlighted(items);
+    } catch (error) {
+      if (seq !== spatialSeq.current) return;
+      clearSpatial();
+      // e.g. a self-intersecting polygon: the server's validator message is the notification title
+      const fieldError = error instanceof ApiError ? Object.values(error.errors)[0]?.[0] : undefined;
+      if (fieldError) notifications.show({ color: 'red', title: fieldError, message: 'Lütfen alanı yeniden çizin.' });
+      else notifyError(error, 'Mekânsal sorgu başarısız');
+    }
+  }
+
+  function clearSpatial() {
+    spatialSeq.current++; // a request still in flight must not bring the panel back
+    setSpatial(null);
+    setSpatialShape(null);
+    setHighlighted([]);
+  }
+
+  /** Centre a point at a zoom where it is drawn on its own and open its popup. */
+  function flyTo(point: PointDto) {
     setPopupPoint(point);
     setPopupGroup(null);
     const view = handles!.map.getView();
     view.animate({ center: [point.x3857, point.y3857], zoom: Math.max(view.getZoom() ?? 0, DECLUSTER_ZOOM), duration: 800 });
+  }
+
+  /** Query table row: fly to the point at a zoom where it is drawn on its own, ring it and open its popup. */
+  function handleLocate(point: PointDto) {
+    setQueryOpen(false);
+    clearSpatial();
+    setHighlighted([point]);
+    flyTo(point);
   }
 
   function handleToggle(next: Tool) {
@@ -141,6 +204,7 @@ export default function App() {
       notifications.show({ color: 'green', title: 'Nokta silindi', message: `${point.name} (${point.code})` });
       closePopup();
       setHighlighted((targets) => targets.filter((t) => t.id !== point.id));
+      setSpatial((s) => s?.items ? { ...s, items: s.items.filter((i) => i.id !== point.id) } : s);
       refreshPoints();
     } catch (error) {
       notifyError(error, 'Nokta silinemedi');
@@ -149,7 +213,17 @@ export default function App() {
 
   return (
     <div className="app">
-      <Toolbar tool={tool} onToggle={handleToggle} onQuery={() => setQueryOpen(true)} />
+      <Toolbar
+        tool={tool}
+        onToggle={handleToggle}
+        onQuery={() => setQueryOpen(true)}
+        bufferRadius={bufferRadius}
+        onBuffer={(radius) => {
+          closePopup();
+          setBufferRadius(radius);
+          activate('buffer');
+        }}
+      />
       <MapView>
         <PointPopup
           point={popupPoint}
@@ -159,6 +233,8 @@ export default function App() {
           onEdit={(point) => setEditTarget({ mode: 'edit', point })}
           onDelete={handleDelete}
         />
+        <ToolHint tool={tool} bufferRadius={bufferRadius} />
+        {spatial && <SpatialResultPanel result={spatial} onGoTo={flyTo} onClear={clearSpatial} />}
       </MapView>
       <CoordinateBar lastClick={lastClick} />
       <PointFormModal target={formTarget} onClose={handleFormClose} onSaved={handleSaved} />
