@@ -4,6 +4,7 @@ import Draw, { createBox } from 'ol/interaction/Draw';
 import { unByKey } from 'ol/Observable';
 import { useMap } from '../map/useMap';
 import { sketchStyle } from '../map/styles';
+import { isEditable } from './isEditable';
 import type { GeoJsonPolygon } from '../types';
 
 export type DrawKind = 'rectangle' | 'polygon';
@@ -42,10 +43,6 @@ export function useDrawSelectTool(kind: DrawKind | null, onDrawn: (polygon3857: 
       map.removeInteraction(draw); // also aborts a sketch in progress
     };
   }, [map, kind]);
-}
-
-function isEditable(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 }
 
 /** The drawn EPSG:3857 polygon as RFC 7946 GeoJSON in EPSG:4326 (what the API expects). */
