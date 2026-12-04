@@ -100,10 +100,10 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 
 | Alt madde | Endpoint | Backend dosyası | Frontend | Test | Durum |
 |---|---|---|---|---|---|
-| OSM base layer | — | — | `web/map/layers.ts` | elle (tarayıcı) | ✅ |
+| OSM base layer (+ Esri uydu, HOT, OpenTopoMap, "Altlık yok") | — | — | `web/map/basemaps.ts` (tek altlık katmanı, kaynak değişimi, `localStorage`), `web/map/layers.ts` | elle (tarayıcı): her altlıkta karolar hatasız, doğru atıf; açılışta OSM; 5 katman / 9 etkileşim sabit | ✅ |
 | Nokta katmanı | `GET /api/points/features` | `PointsController.cs` (`Features`) | `web/map/layers.ts` | `PointsApiTests.Features_returns_rfc7946_collection_limited_to_bbox` | ✅ |
 | Yardımcı katman: Türkiye il sınırları | — (statik dosya) | — | `frontend/public/data/tr-provinces.geojson` (geoBoundaries TUR ADM1, mapshaper ile sadeleştirilmiş) | elle (tarayıcı) | ✅ |
-| Katmanları açma/kapama | — | — | `web/components/LayerPanel.tsx` (`layer.setVisible`) | elle (tarayıcı) | ✅ |
+| Katmanları açma/kapama | — | — | `web/components/LayerPanel.tsx` (katmanlar için `layer.setVisible`, altlık için radio grubu) | elle (tarayıcı) | ✅ |
 
 ### 10. Teknik Beklentiler
 

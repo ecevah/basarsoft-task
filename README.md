@@ -54,7 +54,7 @@ Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler
 | 6 | Mekânsal sorgu | A: 500/1000/5000 m jeodezik buffer, mesafeye göre sıralı liste; B: dikdörtgen; C: serbest poligon (Backspace ile son köşe geri alınır); bulunanlar listelenir ve vurgulanır | Integration (jeodezik buffer, sıralama, sınırdaki noktalar, geçersiz poligon), elle |
 | 7 | Koordinat sistemi | Tıklanan nokta 4326 ve 3857 olarak gösterilir; iki sistem de saklanır (3857 veritabanında türetilir) | Unit (`WebMercator`), integration (C# ↔ PostGIS ≤ 1 mm) |
 | 8 | Dışa aktarma | Tablodaki filtrelerle GeoJSON (RFC 7946) ve CSV; mekânsal sonuç panelinden seçili noktaların GeoJSON'u | Unit (GeoJSON/CSV yazıcı), integration (3 export testi) |
-| 9 | Katman yönetimi | OSM, nokta katmanı, Türkiye il sınırları (geoBoundaries); "Layers" ile açma/kapama | Elle |
+| 9 | Katman yönetimi | OSM altlığı (ve üç alternatif + "Altlık yok"), nokta katmanı, Türkiye il sınırları (geoBoundaries); "Layers" ile açma/kapama | Elle |
 | 10 | Teknik beklentiler | Katmanlı backend, RFC 7807 hata yanıtları, istemci ve sunucuda aynı form kuralları, README | 93 test, `npm run build` + `npm run lint` uyarısız |
 
 Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-map.md](docs/requirements-map.md)
@@ -84,7 +84,7 @@ backend/
   PointsApp.Tests/           unit testler + Testcontainers ile gerçek PostGIS üzerinde integration testler
 frontend/src/
   api/          fetch sarmalayıcı (ProblemDetails → ApiError), points / spatial istemcileri
-  map/          harita kurulumu, katmanlar, stiller, MapContext, highlight/sketch hook'ları
+  map/          harita kurulumu, katmanlar, altlıklar, stiller, MapContext, highlight/sketch hook'ları
   tools/        araç durumu ve araç hook'ları (Add Point, buffer imleci, dikdörtgen/poligon çizimi, ölçüm)
   components/   toolbar, form modal'ı, popup, sorgu tablosu, sonuç paneli, katman paneli, ErrorBoundary
 db/             10k performans seed'i, EXPLAIN betikleri ve çıktıları, performans ölçümü
@@ -194,6 +194,11 @@ sayılarının değişmediği tarayıcıda doğrulandı.
   içinde durur; ölçüm bir sonrakine başlanana ya da araçtan çıkılana kadar kalır. Ölçüm sunucuya gitmez.
   `ol/sphere` küre üzerinde ölçer; PostGIS geography elipsoid kullanır, aradaki fark binde birkaç düzeyindedir
   (Ankara–İstanbul: küre 351,14 km, elipsoid `ST_Distance(geography)` 351,87 km, fark binde 2).
+- **Altlık "Layers" panelinden seçilir.** Varsayılan OpenStreetMap; ayrıca Esri uydu görüntüsü, OSM Humanitarian
+  (HOT), OpenTopoMap ve "Altlık yok". Haritada tek bir altlık katmanı vardır, seçimde yalnızca kaynağı değişir
+  (katman ve etkileşim sayısı sabit kalır); her kaynak bir kez oluşturulur, geri dönüşte karolar yeniden inmez.
+  Seçim tarayıcıda (`localStorage`) hatırlanır; okunamazsa (ör. Safari gizli mod) sessizce OSM açılır. Kaynaklar
+  ve lisansları: [Altlıklar](#altlıklar).
 - **Vurgu statik bir halkadır.** Bulunan noktalar kırmızı bir halkayla işaretlenir; nabız (pulse) animasyonu bilinçli
   olarak eklenmedi.
 
@@ -348,4 +353,18 @@ Frontend için otomatik test yok; akışlar tarayıcıda elle doğrulandı. Tip 
   türetilmiş, mapshaper ile sadeleştirilmiş veridir. Kaynak: OpenStreetMap, © OpenStreetMap contributors, via geoBoundaries.
   Bu dosya **CC BY-SA 2.0** lisansıyla dağıtılır ve **projenin kod lisansından ayrıdır**: kod lisansı bu dosyayı
   kapsamaz, CC BY-SA 2.0 de kodu kapsamaz. Ayrıntılar ve işleme adımları: [`frontend/public/data/SOURCE.md`](frontend/public/data/SOURCE.md).
-- **Harita altlığı:** © OpenStreetMap contributors (haritanın sağ altında gösterilir).
+- **Harita altlıkları:** aşağıda; seçili altlığın atıf metni haritanın sağ altında gösterilir.
+
+### Altlıklar
+
+Hepsi API anahtarı gerektirmeyen ücretsiz karo servisleridir; atıf metni her kaynağın istediği biçimdedir.
+
+| Altlık | Karo URL'si | Lisans / kullanım koşulu | Haritadaki atıf |
+|---|---|---|---|
+| OpenStreetMap (varsayılan) | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Veri ODbL; [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/): yoğun kullanım ve toplu indirme yok | © OpenStreetMap contributors |
+| Uydu (Esri World Imagery) | `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}` | Esri kullanım koşulları. **Burada demo/değerlendirme amaçlı** kullanılıyor; üretimde ArcGIS hesabı/lisansı gerekir | Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community |
+| OSM Humanitarian (HOT) | `https://{a-c}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png` | Veri ODbL; OpenStreetMap France'ın karo kullanım koşulları (yoğun kullanım yok) | © OpenStreetMap contributors, tiles style by Humanitarian OpenStreetMap Team hosted by OpenStreetMap France |
+| OpenTopoMap | `https://{a-c}.tile.opentopomap.org/{z}/{x}/{y}.png` | Stil CC-BY-SA 3.0, veri ODbL + SRTM; hız sınırlı gönüllü sunucu, en fazla zoom 17 | Map data: © OpenStreetMap contributors, SRTM \| Map style: © OpenTopoMap (CC-BY-SA) |
+| Altlık yok | — | — | — |
+
+CARTO altlıkları (Positron, Dark Matter) eklenmedi: artık API anahtarı istiyorlar.
