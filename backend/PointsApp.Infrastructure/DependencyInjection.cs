@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PointsApp.Application.Points;
 using PointsApp.Infrastructure.Persistence;
 
 namespace PointsApp.Infrastructure;
@@ -16,6 +17,7 @@ public static class DependencyInjection
             .UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite())
             .UseSnakeCaseNamingConvention());
 
+        services.AddScoped<IPointRepository, PointRepository>();
         services.AddScoped<DbSeeder>();
         return services;
     }
