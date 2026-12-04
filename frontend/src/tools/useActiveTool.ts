@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type Tool = 'none' | 'addPoint' | 'buffer' | 'rectangle' | 'polygon';
+export type Tool = 'none' | 'addPoint' | 'buffer' | 'rectangle' | 'polygon' | 'measureLength' | 'measureArea';
 
 /**
  * Exactly one tool is active at a time. Switching tools changes this state; each tool hook reacts to its

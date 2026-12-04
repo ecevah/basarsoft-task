@@ -25,6 +25,8 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
     </Button>
   );
 
+  const measuring = tool === 'measureLength' || tool === 'measureArea';
+
   return (
     <header className="toolbar">
       <Group gap="sm" wrap="wrap">
@@ -51,6 +53,21 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
         </Menu>
         {toolButton('rectangle', 'Rectangle')}
         {toolButton('polygon', 'Polygon')}
+        <Menu position="bottom-start" withinPortal>
+          <Menu.Target>
+            <Button variant={measuring ? 'filled' : 'default'} aria-pressed={measuring}>
+              {tool === 'measureLength' ? 'Measure: uzunluk ▾' : tool === 'measureArea' ? 'Measure: alan ▾' : 'Measure ▾'}
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item onClick={() => onToggle('measureLength')} fw={tool === 'measureLength' ? 700 : undefined}>
+              Uzunluk
+            </Menu.Item>
+            <Menu.Item onClick={() => onToggle('measureArea')} fw={tool === 'measureArea' ? 700 : undefined}>
+              Alan
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
         <Menu position="bottom-start" withinPortal>
           <Menu.Target>
             <Button variant="default">Export ▾</Button>

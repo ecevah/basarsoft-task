@@ -28,6 +28,7 @@ import { useAddPointTool } from './tools/useAddPointTool';
 import { useCrosshairCursor } from './tools/useCrosshairCursor';
 import { toGeoJsonPolygon, useDrawSelectTool } from './tools/useDrawSelectTool';
 import { useMapClick } from './tools/useMapClick';
+import { useMeasureTool } from './tools/useMeasureTool';
 import { usePointerCursor } from './tools/usePointerCursor';
 import type { BufferRadius, MapCoordinate, PointDto, SpatialItem } from './types';
 
@@ -54,6 +55,7 @@ export default function App() {
   useHighlight(highlighted);
   useSketchGeometry(spatialShape);
   useCrosshairCursor(tool === 'buffer');
+  useMeasureTool(tool === 'measureLength' ? 'length' : tool === 'measureArea' ? 'area' : null);
   useDrawSelectTool(tool === 'rectangle' || tool === 'polygon' ? tool : null, (polygon3857) =>
     void runSpatial(tool === 'rectangle' ? 'Dikdörtgen' : 'Poligon', polygon3857, () =>
       spatialApi.within(toGeoJsonPolygon(polygon3857)),
@@ -127,7 +129,7 @@ export default function App() {
         return;
       }
       default:
-        // rectangle / polygon: the Draw interaction consumes the clicks; only the coordinate bar is updated
+        // rectangle / polygon / measure: the Draw interaction consumes the clicks; only the coordinate bar is updated
         setLastClick(coordinate);
         return;
     }

@@ -10,6 +10,8 @@ export function ToolHint({ tool, bufferRadius }: { tool: Tool; bufferRadius: Buf
     buffer: `${bufferRadius} m buffer: merkez için haritaya tıklayın · Esc: çık`,
     rectangle: 'Dikdörtgen: bir köşeye, sonra karşı köşeye tıklayın · Esc: iptal',
     polygon: 'Poligon: köşelere tıklayın, çift tıklayarak bitirin · Backspace: son köşeyi geri al · Esc: iptal',
+    measureLength: 'Uzunluk ölçümü: noktalara tıklayın, çift tıklayarak bitirin · Backspace: son noktayı geri al · Esc: çık',
+    measureArea: 'Alan ölçümü: köşelere tıklayın, çift tıklayarak bitirin · Backspace: son köşeyi geri al · Esc: çık',
   };
   if (!text[tool]) return null;
 
