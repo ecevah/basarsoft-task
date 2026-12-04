@@ -1,8 +1,8 @@
-import { useSyncExternalStore } from 'react';
 import { Button, Checkbox, Popover, Stack, Text } from '@mantine/core';
 import { IconStack2 } from '@tabler/icons-react';
 import type BaseLayer from 'ol/layer/Base';
 import { LAYER_TITLES, type LayerKey } from '../map/layers';
+import { useLayerVisible } from '../map/useLayerVisible';
 import { useMap } from '../map/useMap';
 import { ICON, toolbarButton } from './toolbarButton';
 
@@ -32,15 +32,4 @@ export function LayerPanel() {
 function LayerToggle({ layer, label }: { layer: BaseLayer; label: string }) {
   const visible = useLayerVisible(layer);
   return <Checkbox label={label} checked={visible} onChange={(e) => layer.setVisible(e.currentTarget.checked)} />;
-}
-
-/** Subscribes to the layer's own `change:visible`, so the checkbox can never disagree with the map. */
-function useLayerVisible(layer: BaseLayer): boolean {
-  return useSyncExternalStore(
-    (notify) => {
-      layer.on('change:visible', notify);
-      return () => layer.un('change:visible', notify);
-    },
-    () => layer.getVisible(),
-  );
 }

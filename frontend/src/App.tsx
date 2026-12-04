@@ -8,6 +8,7 @@ import { boundingExtent } from 'ol/extent';
 import { ApiError, NETWORK_ERROR_MESSAGE } from './api/client';
 import { pointsApi } from './api/points';
 import { spatialApi } from './api/spatial';
+import { CategoryLegend } from './components/CategoryLegend';
 import { CoordinateBar } from './components/CoordinateBar';
 import { notifyError } from './components/notifyError';
 import { saveFile } from './components/saveFile';
@@ -266,6 +267,7 @@ export default function App() {
           onEdit={(point) => setEditTarget({ mode: 'edit', point })}
           onDelete={handleDelete}
         />
+        <CategoryLegend />
         <ToolHint tool={tool} bufferRadius={bufferRadius} />
         {spatial && <SpatialResultPanel result={spatial} onGoTo={flyTo} onClear={clearSpatial} onExport={exportSpatial} />}
       </MapView>

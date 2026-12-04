@@ -14,7 +14,7 @@ export const CATEGORY_COLORS: Record<Category, string> = {
   Ofis: '#7048E8',
 };
 
-const CATEGORY_LETTERS: Record<Category, string> = { Depo: 'D', Bayi: 'B', Musteri: 'M', Ofis: 'O' };
+export const CATEGORY_LETTERS: Record<Category, string> = { Depo: 'D', Bayi: 'B', Musteri: 'M', Ofis: 'O' };
 
 const cache = new Map<string, Style>();
 

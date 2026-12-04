@@ -113,6 +113,35 @@ body,
   white-space: nowrap;
 }
 
+.category-legend {
+  position: absolute;
+  left: 8px;
+  bottom: 36px; /* above the scale line */
+  z-index: 1;
+  pointer-events: none;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Same symbol as categoryStyle on the map: white-ringed circle with the category letter. */
+.legend-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 /* Narrow screens (Mantine sm, 48em): the result panel becomes a bottom sheet, the tool hint moves to the top. */
 @keyframes sheet-up {
   from {
