@@ -192,6 +192,8 @@ sayılarının değişmediği tarayıcıda doğrulandı.
   `getArea` fonksiyonlarıyla küre üzerinde hesaplanır; EPSG:3857'deki düzlemsel ölçü Türkiye'de uzunluğu ~%30,
   alanı ~%65 büyük gösterirdi (Ankara–İstanbul: 351 km yerine 462 km). Etiket çizginin son köşesinde, poligonun
   içinde durur; ölçüm bir sonrakine başlanana ya da araçtan çıkılana kadar kalır. Ölçüm sunucuya gitmez.
+  `ol/sphere` küre üzerinde ölçer; PostGIS geography elipsoid kullanır, aradaki fark binde birkaç düzeyindedir
+  (Ankara–İstanbul: küre 351,14 km, elipsoid `ST_Distance(geography)` 351,87 km, fark binde 2).
 - **Vurgu statik bir halkadır.** Bulunan noktalar kırmızı bir halkayla işaretlenir; nabız (pulse) animasyonu bilinçli
   olarak eklenmedi.
 
