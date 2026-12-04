@@ -149,6 +149,8 @@ Frontend bu yapıyı okuyarak alan hatalarını form alanlarının altında, yak
   PostGIS'te "mixed SRID" hatası verir. Bütün geometriler (nokta, buffer merkezi, poligon) tek bir SRID 4326
   fabrikasından üretilir; bunu da bir integration testi kontrol eder.
 - **Türkçe arama:** Ad/kod aramasında kolon ve terim `lower(translate(x, 'İIı', 'iii'))` ile normalize edilir; "kizilay", "KIZILAY", "kızılay" aynı kaydı bulur.
+  `LIKE '%…%'` B-tree index kullanamaz; veri büyürse çözüm `pg_trgm` + aynı ifade üzerinde GIN trigram index'tir,
+  10 bin kayıtta gereksiz (liste sorgusu 12 ms altında).
 - **GeoJSON (RFC 7946):** `[boylam, enlem]` sırası, `crs` yazılmaz, `id` feature'ın üst seviyesindedir, en fazla
   7 ondalık. Export dosyası geojson.io gibi araçlarda doğrudan açılır.
 
