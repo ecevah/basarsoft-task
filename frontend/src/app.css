@@ -56,3 +56,12 @@ body,
 .mouse-position {
   display: inline;
 }
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.point-popup {
+  min-width: 260px;
+  max-width: 320px;
+}
