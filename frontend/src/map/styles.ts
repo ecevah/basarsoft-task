@@ -50,7 +50,7 @@ function clusterBubble(size: number): Style {
     return new Style({
       image: new CircleStyle({
         radius,
-        fill: new Fill({ color: 'rgba(34, 54, 92, 0.85)' }),
+        fill: new Fill({ color: 'rgba(22, 44, 84, 0.92)' }), // navy: readable on OSM and on satellite imagery
         stroke: new Stroke({ color: 'rgba(255, 255, 255, 0.9)', width: 3 }),
       }),
       text: new Text({ text: String(size), font: 'bold 12px system-ui, sans-serif', fill: new Fill({ color: '#fff' }) }),
