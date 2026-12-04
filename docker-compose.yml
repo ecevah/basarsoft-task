@@ -1,0 +1,21 @@
+services:
+  db:
+    # postgis/postgis publishes amd64 only; imresamu/postgis is the multi-arch (amd64 + arm64) build
+    # of the same image, so Apple Silicon and x86 hosts both run it natively.
+    image: imresamu/postgis:16-3.4
+    environment:
+      POSTGRES_DB: points
+      POSTGRES_USER: points
+      POSTGRES_PASSWORD: points
+    ports:
+      - "5433:5432"   # 5433 on the host so a local Postgres on 5432 does not collide
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U points -d points"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
