@@ -21,10 +21,24 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
         PointFilter filter, PointSortField sort, bool descending, int? skip, int? take, CancellationToken ct)
     {
         var query = db.Points.AsNoTracking();
+        // Turkish I: the database's case folding pairs I/i and İ/i̇, so "KIZILAY" would miss "Kızılay". Both the column
+        // and the search term go through lower(translate(x, 'İIı', 'iii')), translate first, then lower.
         if (filter.Name is not null)
-            query = query.Where(p => EF.Functions.ILike(p.Name, Contains(filter.Name), LikeEscape));
+        {
+            var pattern = Contains(filter.Name);
+            query = query.Where(p => EF.Functions.Like(
+                AppDbContext.Translate(p.Name, TurkishIs, PlainIs).ToLower(),
+                AppDbContext.Translate(pattern, TurkishIs, PlainIs).ToLower(),
+                LikeEscape));
+        }
         if (filter.Code is not null)
-            query = query.Where(p => EF.Functions.ILike(p.Code, Contains(filter.Code), LikeEscape));
+        {
+            var pattern = Contains(filter.Code);
+            query = query.Where(p => EF.Functions.Like(
+                AppDbContext.Translate(p.Code, TurkishIs, PlainIs).ToLower(),
+                AppDbContext.Translate(pattern, TurkishIs, PlainIs).ToLower(),
+                LikeEscape));
+        }
         if (filter.Category is { } category)
             query = query.Where(p => p.Category == category);
 
@@ -130,6 +144,8 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
         }
     }
 
+    private const string TurkishIs = "İIı";
+    private const string PlainIs = "iii";
     // Without an explicit escape character Npgsql emits ESCAPE '', and Contains()'s backslashes would be literal.
     private const string LikeEscape = @"\";
 

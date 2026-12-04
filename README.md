@@ -102,6 +102,7 @@ Frontend bu yapıyı okuyarak alan hatalarını form alanlarının altında, yak
 - **Tek GeometryFactory (SRID 4326):** NetTopologySuite'te varsayılan SRID 0'dır ve SRID'i 0 olan bir geometri
   PostGIS'te "mixed SRID" hatası verir. Bütün geometriler (nokta, buffer merkezi, poligon) tek bir SRID 4326
   fabrikasından üretilir; bunu da bir integration testi kontrol eder.
+- **Türkçe arama:** Ad/kod aramasında kolon ve terim `lower(translate(x, 'İIı', 'iii'))` ile normalize edilir; "kizilay", "KIZILAY", "kızılay" aynı kaydı bulur.
 - **GeoJSON (RFC 7946):** `[boylam, enlem]` sırası, `crs` yazılmaz, `id` feature'ın üst seviyesindedir, en fazla
   7 ondalık. Export dosyası geojson.io gibi araçlarda doğrudan açılır.
 
@@ -216,14 +217,14 @@ veride sunucu tarafı cluster ya da vector tile gerekir.
 cd backend && dotnet test
 ```
 
-86 test (Docker gerekir; integration testler Testcontainers ile geçici bir PostGIS container'ı açar):
+92 test (Docker gerekir; integration testler Testcontainers ile geçici bir PostGIS container'ı açar):
 
 - **Unit:** `WebMercator` dönüşümü (Ankara referans değeri PostGIS'ten alındı); validasyon kuralları (alan
   sınırları, kod biçimi, sıralama whitelist'i, sayfalama, buffer yarıçapı, poligon kapalılığı/geçerliliği/köşe
   sayısı); GeoJSON yazıcı (`crs` yok, `[boylam, enlem]` ve 7 ondalık, `id` üst seviyede); CSV yazıcı (BOM, `;`).
 - **Integration (gerçek PostGIS):** ekleme ve iki koordinat sistemi, yakın nokta 409 → `force` 201, kod çakışması,
   alan hataları, 404 ProblemDetails, güncellemede kendini hariç tutma (aynı kod/konum 200, başkasının kodu 409,
-  başkasına yakın konum 409 → `force` 200 ve 3857'nin değişmesi), silme, liste filtre/sıralama/sayfalama, bbox
+  başkasına yakın konum 409 → `force` 200 ve 3857'nin değişmesi), silme, liste filtre/sıralama/sayfalama, Türkçe İ/ı araması, bbox
   GeoJSON, CSV/GeoJSON export, buffer'ın jeodezik olması (450 m var, 550 m yok) ve mesafe sırası, desteklenmeyen
   yarıçap, poligon sınırındaki noktalar, SRID'li geçerli poligon, geçersiz poligon, C# ↔ PostGIS Mercator eşitliği.
 
@@ -235,8 +236,6 @@ Frontend için otomatik test yok; akışlar tarayıcıda elle doğrulandı. Tip 
 - **Poligon kenarları:** Poligon ekranda (EPSG:3857) çizilir, sorgu 4326'da çalışır; iki köşe arasındaki düz
   kenar iki sistemde birebir aynı çizgi değildir. Şehir ölçeğinde fark ihmal edilebilir, ülke ölçeğinde kenara
   çok yakın noktalarda sonuç farklı olabilir. Dikdörtgen etkilenmez (kenarları enlem/boylam çizgileridir).
-- **Türkçe büyük/küçük harf:** Arama `ILIKE` ile yapılır ve veritabanının harf katlaması Türkçe değildir:
-  "izmir" ve "IZMIR" "İzmir"i bulur, ama "kizilay" ve "KIZILAY" "Kızılay"ı bulmaz (ı/I ile i/İ eşleşmez).
 - **Açılış görünümünde tüm noktalar istenir:** Ayrıntısı Performans bölümünde.
 - **Aynı koordinattaki noktalar:** Yakın nokta uyarısı onaylanarak aynı yere birden fazla nokta eklenebilir.
   Bunlar en yakın zoomda da tek cluster olarak kalır; tıklanınca popup "1 / N aynı konumda" ile aralarında gezdirir.

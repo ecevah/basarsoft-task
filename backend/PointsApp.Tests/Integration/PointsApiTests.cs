@@ -172,6 +172,24 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/points?sort=location")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("kizilay", "K-001")]
+    [InlineData("KIZILAY", "K-001")]
+    [InlineData("kızılay", "K-001")]
+    [InlineData("izmir", "I-001")]
+    [InlineData("IZMIR", "I-001")]
+    [InlineData("İZMİR", "I-001")]
+    public async Task Name_search_folds_turkish_dotted_and_dotless_i(string term, string expectedCode)
+    {
+        await Created(Point("K-001", 32.85, 39.92, "Kızılay Bölge Ofisi", "Ofis"));
+        await Created(Point("I-001", 27.14, 38.43, "İzmir Depo", "Depo"));
+        await Created(Point("A-001", 30.71, 36.88, "Antalya Bayi", "Bayi"));
+
+        var result = (await _client.GetFromJsonAsync<PagedResult<PointDto>>($"/api/points?name={Uri.EscapeDataString(term)}"))!;
+
+        Assert.Equal(expectedCode, Assert.Single(result.Items).Code);
+    }
+
     [Fact]
     public async Task Features_returns_rfc7946_collection_limited_to_bbox()
     {

@@ -7,9 +7,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 {
     public DbSet<MapPoint> Points => Set<MapPoint>();
 
+    /// <summary>PostgreSQL's built-in <c>translate(input, from, to)</c>; usable only inside LINQ queries.</summary>
+    public static string Translate(string input, string from, string to) =>
+        throw new NotSupportedException("Translated to SQL by EF Core; not callable in .NET code.");
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("postgis");
+        modelBuilder.HasDbFunction(typeof(AppDbContext).GetMethod(nameof(Translate))!).HasName("translate").IsBuiltIn();
 
         var point = modelBuilder.Entity<MapPoint>();
         point.ToTable("points");
