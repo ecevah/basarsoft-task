@@ -11,6 +11,11 @@
 - **Vurgu statik bir halkadır.** Bulunan noktalar kırmızı bir halkayla işaretlenir; nabız (pulse) animasyonu bilinçli
   olarak eklenmedi.
 
+## Bilinçli tercihler
+
+- **Swagger production'da da açık:** `docker compose` ile çalışırken API dokümantasyonu nginx üzerinden
+  `http://localhost:8080/swagger` adresinde erişilebilir; değerlendirme kolaylığı için açık bırakıldı.
+
 ## Üçüncü taraf veri ve lisans
 
 - **İl sınırları katmanı** (`frontend/public/data/tr-provinces.geojson`): geoBoundaries gbOpen TUR ADM1 verisinden
