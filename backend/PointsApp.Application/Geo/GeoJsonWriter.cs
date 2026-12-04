@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using PointsApp.Application.Points;
 
@@ -12,10 +13,13 @@ public static class GeoJsonWriter
 {
     private const int CoordinateDecimals = 7;
 
+    // Keep Turkish characters readable in the downloaded file; the output is JSON, never embedded in HTML.
+    private static readonly JsonWriterOptions WriterOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     public static byte[] WriteFeatureCollection(IEnumerable<PointDto> points)
     {
         using var stream = new MemoryStream();
-        using (var w = new Utf8JsonWriter(stream))
+        using (var w = new Utf8JsonWriter(stream, WriterOptions))
         {
             w.WriteStartObject();
             w.WriteString("type", "FeatureCollection");

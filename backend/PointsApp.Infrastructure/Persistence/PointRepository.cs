@@ -58,15 +58,16 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
     public async Task<NearestPoint?> FindNearestAsync(double lon, double lat, double meters, Guid? excludeId, CancellationToken ct)
     {
         var exclude = excludeId ?? Guid.Empty;
+        // Column aliases are snake_case because the context's naming convention also applies to SqlQuery results.
         return await db.Database.SqlQuery<NearestPoint>($"""
-            SELECT id AS "Id", name AS "Name", code AS "Code",
-                   ST_Distance(location::geography, ST_SetSRID(ST_MakePoint({lon}, {lat}), 4326)::geography) AS "DistanceMeters"
+            SELECT id, name, code,
+                   ST_Distance(location::geography, ST_SetSRID(ST_MakePoint({lon}, {lat}), 4326)::geography) AS distance_meters
             FROM points
             WHERE ST_DWithin(location::geography, ST_SetSRID(ST_MakePoint({lon}, {lat}), 4326)::geography, {meters})
               AND id <> {exclude}
-            ORDER BY "DistanceMeters"
-            LIMIT 1
-            """).FirstOrDefaultAsync(ct);
+            """)
+            .OrderBy(n => n.DistanceMeters)
+            .FirstOrDefaultAsync(ct);
     }
 
     public async Task<IReadOnlyList<MapPoint>> InBboxAsync(Bbox? bbox, CancellationToken ct)
@@ -87,8 +88,8 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
         double lon, double lat, double meters, CancellationToken ct)
     {
         var hits = await db.Database.SqlQuery<IdDistance>($"""
-            SELECT id AS "Id",
-                   ST_Distance(location::geography, ST_SetSRID(ST_MakePoint({lon}, {lat}), 4326)::geography) AS "DistanceMeters"
+            SELECT id,
+                   ST_Distance(location::geography, ST_SetSRID(ST_MakePoint({lon}, {lat}), 4326)::geography) AS distance_meters
             FROM points
             WHERE ST_DWithin(location::geography, ST_SetSRID(ST_MakePoint({lon}, {lat}), 4326)::geography, {meters})
             """).ToListAsync(ct);
