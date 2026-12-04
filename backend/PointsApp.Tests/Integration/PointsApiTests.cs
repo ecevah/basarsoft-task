@@ -240,6 +240,31 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
     /// include the point 450 m north and exclude the one 550 m north.
     /// </summary>
     [Fact]
+    public async Task Export_by_ids_returns_those_points_in_order_and_rejects_empty_or_oversized_lists()
+    {
+        var a = await Created(Point("D-001", 32.85, 39.93));
+        await Created(Point("D-002", 30.71, 36.88));
+        var c = await Created(Point("D-003", 27.14, 38.43));
+
+        var response = await _client.PostAsJsonAsync("/api/points/export", new { ids = new[] { c.Id, a.Id, Guid.NewGuid() } });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/geo+json", response.Content.Headers.ContentType!.MediaType);
+        var features = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("features");
+        Assert.Equal(["D-003", "D-001"], features.EnumerateArray().Select(f => f.GetProperty("properties").GetProperty("code").GetString()));
+
+        var empty = await _client.PostAsJsonAsync("/api/points/export", new { ids = Array.Empty<Guid>() });
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+
+        var tooMany = await _client.PostAsJsonAsync("/api/points/export", new { ids = Enumerable.Range(0, 10_001).Select(_ => Guid.NewGuid()) });
+        Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
+        var problem = JsonDocument.Parse(await tooMany.Content.ReadAsStringAsync()).RootElement;
+        Assert.True(problem.GetProperty("errors").TryGetProperty("ids", out _));
+
+        var max = await _client.PostAsJsonAsync("/api/points/export", new { ids = Enumerable.Range(0, 10_000).Select(_ => Guid.NewGuid()) });
+        Assert.Equal(HttpStatusCode.OK, max.StatusCode); // exactly the limit is allowed
+    }
+
+    [Fact]
     public async Task Buffer_500_is_geodesic()
     {
         const double lon = 27.1428, lat = 38.4237;

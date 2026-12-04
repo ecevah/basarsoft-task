@@ -64,6 +64,9 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
         return (await query.ToListAsync(ct), total);
     }
 
+    public async Task<IReadOnlyList<MapPoint>> FindManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        await db.Points.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync(ct); // id = ANY(@ids)
+
     public Task<bool> CodeExistsAsync(string code, Guid? excludeId, CancellationToken ct)
     {
         var exclude = excludeId ?? Guid.Empty;

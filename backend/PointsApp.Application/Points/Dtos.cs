@@ -70,4 +70,7 @@ public sealed record WithinRequest(GeoJsonPolygon? Geometry);
 
 public sealed record NearestPoint(Guid Id, string Name, string Code, double DistanceMeters);
 
+/// <summary>Body of POST /api/points/export: the points listed in a spatial result panel, in display order.</summary>
+public sealed record ExportByIdsRequest(IReadOnlyList<Guid>? Ids);
+
 public sealed record ExportFile(byte[] Content, string ContentType, string FileName);

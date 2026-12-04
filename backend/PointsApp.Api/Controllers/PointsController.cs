@@ -69,4 +69,15 @@ public sealed class PointsController(PointService service) : ControllerBase
         var file = await service.ExportAsync(query, format, ct);
         return File(file.Content, file.ContentType, file.FileName);
     }
+
+    /// <summary>Exports the given points (e.g. a buffer/rectangle/polygon result) as GeoJSON, in the given order. At most 10 000 ids.</summary>
+    [HttpPost("export")]
+    [Consumes("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ExportSelection([FromBody] ExportByIdsRequest request, CancellationToken ct)
+    {
+        var file = await service.ExportByIdsAsync(request, ct);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
 }

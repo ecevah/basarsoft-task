@@ -13,6 +13,7 @@ public sealed class PointService(
     IValidator<PointQuery> queryValidator,
     IValidator<BufferRequest> bufferValidator,
     IValidator<WithinRequest> withinValidator,
+    IValidator<ExportByIdsRequest> exportByIdsValidator,
     IOptions<PointsOptions> options,
     TimeProvider clock)
 {
@@ -90,6 +91,20 @@ public sealed class PointService(
         return normalized == "geojson"
             ? new ExportFile(GeoJsonWriter.WriteFeatureCollection(dtos), "application/geo+json", $"points-{stamp}.geojson")
             : new ExportFile(PointCsvWriter.Write(dtos), "text/csv; charset=utf-8", $"points-{stamp}.csv");
+    }
+
+    /// <summary>
+    /// GeoJSON of the given points in the given order (a spatial result panel's list). Ids of points deleted in the
+    /// meantime are skipped: the file contains what still exists.
+    /// </summary>
+    public async Task<ExportFile> ExportByIdsAsync(ExportByIdsRequest request, CancellationToken ct)
+    {
+        await exportByIdsValidator.ValidateAndThrowAsync(request, ct);
+        var ids = request.Ids!.Distinct().ToList();
+        var byId = (await repository.FindManyAsync(ids, ct)).ToDictionary(p => p.Id);
+        var dtos = ids.Where(byId.ContainsKey).Select(id => PointDto.From(byId[id])).ToList();
+        var stamp = clock.GetUtcNow().ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
+        return new ExportFile(GeoJsonWriter.WriteFeatureCollection(dtos), "application/geo+json", $"points-selection-{stamp}.geojson");
     }
 
     public async Task<IReadOnlyList<BufferResultItem>> BufferAsync(BufferRequest request, CancellationToken ct)

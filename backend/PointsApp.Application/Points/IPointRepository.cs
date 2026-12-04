@@ -15,6 +15,9 @@ public interface IPointRepository
     Task<(IReadOnlyList<MapPoint> Items, int Total)> ListAsync(
         PointFilter filter, PointSortField sort, bool descending, int? skip, int? take, CancellationToken ct);
 
+    /// <summary>The points with these ids that still exist, in no particular order.</summary>
+    Task<IReadOnlyList<MapPoint>> FindManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
+
     Task<bool> CodeExistsAsync(string code, Guid? excludeId, CancellationToken ct);
 
     /// <summary>Closest point within <paramref name="meters"/> geodesic metres of (lon, lat), ignoring <paramref name="excludeId"/>.</summary>

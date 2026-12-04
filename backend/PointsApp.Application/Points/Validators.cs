@@ -19,6 +19,8 @@ public static class ValidationMessages
     public const string PolygonType = "Geometri tipi 'Polygon' olmalıdır.";
     public const string PolygonRing = "Poligonun dış halkası kapalı olmalı ve en az 4 köşe noktası içermelidir.";
     public const string PolygonInvalid = "Geçersiz poligon (kenarlar kesişiyor).";
+    public const string ExportIdsEmpty = "Dışa aktarılacak en az bir nokta seçilmelidir.";
+    public const string ExportIdsTooMany = "Tek seferde en fazla 10000 nokta dışa aktarılabilir.";
 }
 
 internal static class CoordinateRules
@@ -83,6 +85,20 @@ public sealed class BufferRequestValidator : AbstractValidator<BufferRequest>
         CoordinateRules.Lat(RuleFor(x => x.Lat));
         RuleFor(x => x.RadiusMeters)
             .Must(r => r is not null && AllowedRadii.Contains(r.Value)).WithMessage(ValidationMessages.Radius);
+    }
+}
+
+public sealed class ExportByIdsRequestValidator : AbstractValidator<ExportByIdsRequest>
+{
+    /// <summary>Upper bound for one request; also keeps the body well under nginx's 1 MB default (~40 bytes per id).</summary>
+    public const int MaxIds = 10_000;
+
+    public ExportByIdsRequestValidator()
+    {
+        RuleFor(x => x.Ids)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage(ValidationMessages.ExportIdsEmpty)
+            .Must(ids => ids!.Count <= MaxIds).WithMessage(ValidationMessages.ExportIdsTooMany);
     }
 }
 
