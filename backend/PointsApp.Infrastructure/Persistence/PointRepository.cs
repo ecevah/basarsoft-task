@@ -7,8 +7,9 @@ using PointsApp.Application.Points;
 namespace PointsApp.Infrastructure.Persistence;
 
 /// <summary>
-/// Metre-based queries are raw SQL on purpose: they must spell <c>location::geography</c> exactly like the
-/// <c>ix_points_location_geog</c> expression index, otherwise PostgreSQL cannot use the index.
+/// Metre-based queries are raw SQL on purpose. They use ST_DWithin on <c>location::geography</c>, the same
+/// expression as the <c>ix_points_location_geog</c> index, so PostgreSQL can use it; an equivalent-looking
+/// <c>ST_Distance(...) &lt; r</c> cannot use any index (see db/explain/index-pitfalls-10k.txt).
 /// All values go through EF's interpolated parameters (FromSql/SqlQuery), never string concatenation.
 /// </summary>
 public sealed class PointRepository(AppDbContext db) : IPointRepository

@@ -1,0 +1,42 @@
+Pager usage is off.
+=== A. geography(location): same expression as location::geography after parsing -> index is used ===
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ix_points_location_geog on points  (cost=0.28..20.79 rows=1 width=16) (actual time=5.570..5.578 rows=3 loops=1)
+   Index Cond: (geography(location) && _st_expand('0101000020E61000006ADE718A8E243B4058A835CD3B364340'::geography, '5000'::double precision))
+   Filter: st_dwithin(geography(location), '0101000020E61000006ADE718A8E243B4058A835CD3B364340'::geography, '5000'::double precision, true)
+ Planning Time: 7.999 ms
+ Execution Time: 5.612 ms
+(5 rows)
+
+=== B. ST_Distance(...) < r: not an index-aware predicate -> sequential scan ===
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Seq Scan on points  (cost=0.00..125698.45 rows=3343 width=16) (actual time=3.547..16.335 rows=3 loops=1)
+   Filter: (st_distance((location)::geography, '0101000020E61000006ADE718A8E243B4058A835CD3B364340'::geography, true) < '5000'::double precision)
+   Rows Removed by Filter: 10027
+ Planning Time: 0.034 ms
+ JIT:
+   Functions: 4
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.194 ms, Inlining 0.000 ms, Optimization 0.241 ms, Emission 3.261 ms, Total 3.696 ms
+ Execution Time: 41.230 ms
+(9 rows)
+
+=== C. Without the expression index (dropped inside a rolled-back transaction) -> sequential scan ===
+BEGIN
+DROP INDEX
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Seq Scan on points  (cost=0.00..125673.38 rows=1 width=16) (actual time=1.722..13.400 rows=3 loops=1)
+   Filter: st_dwithin((location)::geography, '0101000020E61000006ADE718A8E243B4058A835CD3B364340'::geography, '5000'::double precision, true)
+   Rows Removed by Filter: 10027
+ Planning Time: 0.077 ms
+ JIT:
+   Functions: 4
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.126 ms, Inlining 0.000 ms, Optimization 0.105 ms, Emission 1.587 ms, Total 1.817 ms
+ Execution Time: 13.549 ms
+(9 rows)
+
+ROLLBACK

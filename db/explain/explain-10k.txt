@@ -1,0 +1,77 @@
+Pager usage is off.
+=== 1. Small bbox (İzmir centre, ~zoom 12) — map layer, GET /api/points/features ===
+                                                                                                                    QUERY PLAN                                                                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on points  (cost=4.17..15.03 rows=3 width=130) (actual time=0.035..0.042 rows=4 loops=1)
+   Recheck Cond: (location && '0103000020E61000000100000005000000CDCCCCCCCC0C3B40713D0AD7A3304340CDCCCCCCCC0C3B4000000000004043400000000000403B4000000000004043400000000000403B40713D0AD7A3304340CDCCCCCCCC0C3B40713D0AD7A3304340'::geometry)
+   Heap Blocks: exact=3
+   Buffers: shared hit=5
+   ->  Bitmap Index Scan on ix_points_location  (cost=0.00..4.17 rows=3 width=0) (actual time=0.031..0.031 rows=4 loops=1)
+         Index Cond: (location && '0103000020E61000000100000005000000CDCCCCCCCC0C3B40713D0AD7A3304340CDCCCCCCCC0C3B4000000000004043400000000000403B4000000000004043400000000000403B40713D0AD7A3304340CDCCCCCCCC0C3B40713D0AD7A3304340'::geometry)
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=190
+ Planning Time: 8.447 ms
+ Execution Time: 0.124 ms
+(11 rows)
+
+=== 2. 5000 m buffer around İzmir — POST /api/spatial/buffer ===
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ix_points_location_geog on points  (cost=0.28..33.30 rows=1 width=24) (actual time=6.944..6.953 rows=3 loops=1)
+   Index Cond: ((location)::geography && _st_expand('0101000020E61000006ADE718A8E243B4058A835CD3B364340'::geography, '5000'::double precision))
+   Filter: st_dwithin((location)::geography, '0101000020E61000006ADE718A8E243B4058A835CD3B364340'::geography, '5000'::double precision, true)
+   Buffers: shared hit=129
+ Planning:
+   Buffers: shared hit=96
+ Planning Time: 1.091 ms
+ Execution Time: 6.985 ms
+(8 rows)
+
+=== 3. Near-duplicate check (10 m) — POST /api/points ===
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=33.31..33.31 rows=1 width=46) (actual time=0.050..0.050 rows=0 loops=1)
+   Buffers: shared hit=5
+   ->  Sort  (cost=33.31..33.31 rows=1 width=46) (actual time=0.040..0.040 rows=0 loops=1)
+         Sort Key: (st_distance((location)::geography, '0101000020E6100000CDCCCCCCCC6C4040D7A3703D0AF74340'::geography, true))
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=5
+         ->  Index Scan using ix_points_location_geog on points  (cost=0.28..33.30 rows=1 width=46) (actual time=0.018..0.019 rows=0 loops=1)
+               Index Cond: ((location)::geography && _st_expand('0101000020E6100000CDCCCCCCCC6C4040D7A3703D0AF74340'::geography, '10'::double precision))
+               Filter: st_dwithin((location)::geography, '0101000020E6100000CDCCCCCCCC6C4040D7A3703D0AF74340'::geography, '10'::double precision, true)
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 1.167 ms
+ Execution Time: 0.062 ms
+(14 rows)
+
+=== 4. Small polygon (ST_Covers) — POST /api/spatial/within ===
+                                                                                                                   QUERY PLAN                                                                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on points  (cost=4.24..192.88 rows=12 width=130) (actual time=0.023..0.075 rows=12 loops=1)
+   Filter: st_covers('0103000020E610000001000000050000000000000000003B4066666666662643406666666666663B406666666666264340CDCCCCCCCC4C3B40CDCCCCCCCC4C43400000000000003B4000000000004043400000000000003B406666666666264340'::geometry, location)
+   Rows Removed by Filter: 3
+   Heap Blocks: exact=14
+   Buffers: shared hit=16
+   ->  Bitmap Index Scan on ix_points_location  (cost=0.00..4.24 rows=12 width=0) (actual time=0.012..0.013 rows=15 loops=1)
+         Index Cond: (location @ '0103000020E610000001000000050000000000000000003B4066666666662643406666666666663B406666666666264340CDCCCCCCCC4C3B40CDCCCCCCCC4C43400000000000003B4000000000004043400000000000003B406666666666264340'::geometry)
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=11
+ Planning Time: 0.127 ms
+ Execution Time: 0.108 ms
+(12 rows)
+
+=== 5. Whole-Turkey bbox — not selective, a sequential scan is the right plan ===
+                                                                                                               QUERY PLAN                                                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Seq Scan on points  (cost=0.00..298.38 rows=9970 width=130) (actual time=0.004..2.014 rows=9970 loops=1)
+   Filter: (location && '0103000020E610000001000000050000009A999999999939406666666666E641409A999999999939409A9999999919454033333333337346409A9999999919454033333333337346406666666666E641409A999999999939406666666666E64140'::geometry)
+   Rows Removed by Filter: 60
+   Buffers: shared hit=173
+ Planning Time: 0.125 ms
+ Execution Time: 2.302 ms
+(6 rows)
+
