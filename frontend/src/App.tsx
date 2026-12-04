@@ -31,6 +31,8 @@ import { useMapClick } from './tools/useMapClick';
 import { usePointerCursor } from './tools/usePointerCursor';
 import type { BufferRadius, MapCoordinate, PointDto, SpatialItem } from './types';
 
+const BUFFER_SNAP_PX = 6;
+
 export default function App() {
   const handles = useMap();
   const { tool, toggle, activate, reset } = useActiveTool();
@@ -94,12 +96,12 @@ export default function App() {
         addPoint.pick(coordinate);
         return;
       case 'none': {
+        setLastClick(coordinate); // item 7: every map click shows both coordinate systems
         const hit = handles.map.forEachFeatureAtPixel(event.pixel, (f) => f, {
           layerFilter: (layer) => layer === handles.layers.points,
           hitTolerance: 4,
         });
         if (!hit) {
-          setLastClick(coordinate);
           closePopup();
           if (!spatial) setHighlighted([]); // spatial results keep their rings until "Temizle"
           return;
@@ -114,10 +116,14 @@ export default function App() {
       }
       case 'buffer': {
         setLastClick(coordinate);
+        // A click on a single point (or a one-point cluster) centres the buffer on that point, not a few metres off it.
+        const snapped = singlePointAt(event.pixel, BUFFER_SNAP_PX);
+        const center = snapped ? toMapCoordinate((snapped.getGeometry() as Point).getCoordinates()) : coordinate;
         // Geodesic circle (same metres as the server's geography ST_DWithin), drawn in the view projection.
-        const circle = circular([coordinate.lon, coordinate.lat], bufferRadius, 64).transform('EPSG:4326', 'EPSG:3857') as Polygon;
+        const circle = circular([center.lon, center.lat], bufferRadius, 64).transform('EPSG:4326', 'EPSG:3857') as Polygon;
         handles.map.getView().fit(circle.getExtent(), { padding: [80, 380, 80, 80], duration: 500 });
-        void runSpatial(`${bufferRadius} m buffer`, circle, () => spatialApi.buffer(coordinate.lon, coordinate.lat, bufferRadius));
+        const title = snapped ? `${bufferRadius} m buffer · ${snapped.get('name') as string}` : `${bufferRadius} m buffer`;
+        void runSpatial(title, circle, () => spatialApi.buffer(center.lon, center.lat, bufferRadius));
         return;
       }
       default:
@@ -126,6 +132,16 @@ export default function App() {
         return;
     }
   });
+
+  /** The point under the pixel when exactly one is there (a cluster of one counts), else null. */
+  function singlePointAt(pixel: number[], tolerance: number): FeatureLike | null {
+    const hit = handles!.map.forEachFeatureAtPixel(pixel, (f) => f, {
+      layerFilter: (layer) => layer === handles!.layers.points,
+      hitTolerance: tolerance,
+    });
+    const members = hit?.get('features') as FeatureLike[] | undefined;
+    return members?.length === 1 ? members[0] : null;
+  }
 
   function zoomToCluster(members: FeatureLike[]) {
     const view = handles!.map.getView();
