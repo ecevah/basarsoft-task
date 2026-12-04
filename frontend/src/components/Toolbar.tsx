@@ -1,5 +1,7 @@
 import { Button, Group, Menu, Title } from '@mantine/core';
+import { pointsApi } from '../api/points';
 import type { Tool } from '../tools/useActiveTool';
+import { LayerPanel } from './LayerPanel';
 import { BUFFER_RADII, type BufferRadius } from '../types';
 
 interface ToolbarProps {
@@ -49,6 +51,22 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
         </Menu>
         {toolButton('rectangle', 'Rectangle')}
         {toolButton('polygon', 'Polygon')}
+        <Menu position="bottom-start" withinPortal>
+          <Menu.Target>
+            <Button variant="default">Export ▾</Button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Label>Tüm noktalar</Menu.Label>
+            {/* Filtered exports are in the Query Points modal; these links export everything. */}
+            <Menu.Item component="a" href={pointsApi.exportUrl({}, 'geojson')}>
+              GeoJSON
+            </Menu.Item>
+            <Menu.Item component="a" href={pointsApi.exportUrl({}, 'csv')}>
+              CSV
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+        <LayerPanel />
       </Group>
     </header>
   );
