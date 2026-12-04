@@ -1,5 +1,5 @@
 import type { Category, NearestPoint, PagedResult, PointDto, PointRequest } from '../types';
-import { ApiError, request, toQueryString } from './client';
+import { ApiError, request, requestFile, toQueryString } from './client';
 
 export const NEAR_DUPLICATE = 'https://points.local/problems/near-duplicate';
 export const DUPLICATE_CODE = 'https://points.local/problems/duplicate-code';
@@ -32,6 +32,10 @@ export const pointsApi = {
     const { page: _page, pageSize: _pageSize, ...filters } = query;
     return `/api/points/export${toQueryString({ ...filters, format })}`;
   },
+
+  /** GeoJSON of exactly these points, in this order (a spatial result list). POST, because the list can be long. */
+  exportSelection: (ids: string[]) =>
+    requestFile('/api/points/export', { method: 'POST', body: JSON.stringify({ ids }) }),
 
   /** URL template for the OpenLayers vector source; bbox is EPSG:4326 "minLon,minLat,maxLon,maxLat". */
   featuresUrl: (bbox4326: readonly number[]) => `/api/points/features?bbox=${bbox4326.map((v) => v.toFixed(6)).join(',')}`,

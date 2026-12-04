@@ -10,6 +10,7 @@ import { pointsApi } from './api/points';
 import { spatialApi } from './api/spatial';
 import { CoordinateBar } from './components/CoordinateBar';
 import { notifyError } from './components/notifyError';
+import { saveFile } from './components/saveFile';
 import { PointFormModal, type PointFormTarget } from './components/PointFormModal';
 import { PointPopup } from './components/PointPopup';
 import { QueryModal } from './components/QueryModal';
@@ -160,6 +161,15 @@ export default function App() {
     setHighlighted([]);
   }
 
+  async function exportSpatial(items: SpatialItem[]) {
+    try {
+      const { blob, fileName } = await pointsApi.exportSelection(items.map((i) => i.id));
+      saveFile(blob, fileName);
+    } catch (error) {
+      notifyError(error, 'Dışa aktarma başarısız');
+    }
+  }
+
   /** Centre a point at a zoom where it is drawn on its own and open its popup. */
   function flyTo(point: PointDto) {
     setPopupPoint(point);
@@ -234,7 +244,7 @@ export default function App() {
           onDelete={handleDelete}
         />
         <ToolHint tool={tool} bufferRadius={bufferRadius} />
-        {spatial && <SpatialResultPanel result={spatial} onGoTo={flyTo} onClear={clearSpatial} />}
+        {spatial && <SpatialResultPanel result={spatial} onGoTo={flyTo} onClear={clearSpatial} onExport={exportSpatial} />}
       </MapView>
       <CoordinateBar lastClick={lastClick} />
       <PointFormModal target={formTarget} onClose={handleFormClose} onSaved={handleSaved} />

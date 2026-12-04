@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Badge, Button, CloseButton, Group, Loader, Paper, ScrollArea, Stack, Text } from '@mantine/core';
 import { CATEGORY_COLORS } from '../map/styles';
 import { CATEGORY_LABELS, type SpatialItem } from '../types';
@@ -13,14 +14,25 @@ interface SpatialResultPanelProps {
   result: SpatialResult;
   onGoTo: (item: SpatialItem) => void;
   onClear: () => void;
+  onExport: (items: SpatialItem[]) => Promise<void>;
 }
 
 const numberFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
 const formatDistance = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${numberFormat.format(m / 1000)} km`);
 
 /** Buffer / rectangle / polygon results over the map: count, list (nearest first for buffer), go to, clear. */
-export function SpatialResultPanel({ result, onGoTo, onClear }: SpatialResultPanelProps) {
+export function SpatialResultPanel({ result, onGoTo, onClear, onExport }: SpatialResultPanelProps) {
   const { title, items } = result;
+  const [exporting, setExporting] = useState(false);
+
+  async function handleExport(list: SpatialItem[]) {
+    setExporting(true);
+    try {
+      await onExport(list);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <Paper className="spatial-panel" shadow="md" radius="md" p="sm" withBorder>
@@ -75,6 +87,11 @@ export function SpatialResultPanel({ result, onGoTo, onClear }: SpatialResultPan
       )}
 
       <Group justify="flex-end" mt="sm">
+        {items && items.length > 0 && (
+          <Button size="xs" variant="light" loading={exporting} onClick={() => void handleExport(items)}>
+            GeoJSON indir
+          </Button>
+        )}
         <Button size="xs" variant="default" onClick={onClear}>
           Temizle
         </Button>

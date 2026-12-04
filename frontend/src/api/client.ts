@@ -41,11 +41,25 @@ export class ApiError extends Error {
 export const NETWORK_ERROR_MESSAGE = 'Sunucuya ulaşılamıyor. Backend çalışıyor mu?';
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init, 'application/json');
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+/** For endpoints that answer with a file (Content-Disposition); errors are still ProblemDetails. */
+export async function requestFile(path: string, init?: RequestInit): Promise<{ blob: Blob; fileName: string }> {
+  const response = await send(path, init, '*/*');
+  return { blob: await response.blob(), fileName: fileNameOf(response.headers.get('Content-Disposition')) };
+}
+
+async function send(path: string, init: RequestInit | undefined, accept: string): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(path, {
       ...init,
-      headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+      headers: { Accept: accept, ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
     });
   } catch {
     // fetch only rejects on network failure (TypeError: Failed to fetch), never on HTTP status.
@@ -55,10 +69,14 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     throw new ApiError(response.status, await readProblem(response));
   }
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return (await response.json()) as T;
+  return response;
+}
+
+/** RFC 6266: prefer filename* (UTF-8, percent-encoded), fall back to filename. */
+function fileNameOf(header: string | null): string {
+  const extended = header?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  if (extended) return decodeURIComponent(extended);
+  return header?.match(/filename="?([^";]+)"?/i)?.[1] ?? 'download';
 }
 
 async function readProblem(response: Response): Promise<ProblemDetails> {
