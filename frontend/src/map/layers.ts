@@ -7,19 +7,22 @@ import VectorLayer from 'ol/layer/Vector';
 import { transformExtent } from 'ol/proj';
 import { bbox as bboxStrategy } from 'ol/loadingstrategy';
 import Cluster from 'ol/source/Cluster';
-import OSM from 'ol/source/OSM';
+import type TileSource from 'ol/source/Tile';
 import VectorSource from 'ol/source/Vector';
 import { pointsApi } from '../api/points';
+import { loadBasemap, setBasemap } from './basemaps';
 import { clusterStyle, highlightStyle, provinceStyle, sketchStyle } from './styles';
 
 const CLUSTER_DISTANCE = 40;
 /** From this zoom on, points are no longer clustered, so even points a few metres apart can be clicked one by one. */
 export const DECLUSTER_ZOOM = 17;
 
-export type LayerKey = 'osm' | 'provinces' | 'points';
+/** Overlay layers with a visibility checkbox; the base layer has its own basemap switcher. */
+export type LayerKey = 'provinces' | 'points';
 
 export interface AppLayers {
-  osm: TileLayer<OSM>;
+  /** Basemap: one layer, its source swapped by setBasemap (OSM, Esri imagery, HOT, OpenTopoMap or hidden). */
+  base: TileLayer<TileSource>;
   provinces: VectorLayer<VectorSource<Feature>>;
   points: VectorLayer<Cluster<Feature>>;
   /** Raw (unclustered) point features loaded from the API, per visible bbox. Call refresh() after mutations. */
@@ -30,14 +33,14 @@ export interface AppLayers {
 
 /** Labels for the layer panel; sketch and highlight are internal and not listed. */
 export const LAYER_TITLES: Record<LayerKey, string> = {
-  osm: 'OpenStreetMap',
   provinces: 'İl sınırları',
   points: 'Noktalar',
 };
 
-/** z-order bottom → top: OSM, provinces, points (clustered), sketch, highlight. */
+/** z-order bottom → top: basemap, provinces, points (clustered), sketch, highlight. */
 export function createLayers(): AppLayers {
-  const osm = new TileLayer({ source: new OSM(), properties: { key: 'osm' } });
+  const base = new TileLayer<TileSource>({ properties: { key: 'base' } });
+  setBasemap(base, loadBasemap(), { remember: false });
 
   const provinces = new VectorLayer({
     source: new VectorSource<Feature>({ url: '/data/tr-provinces.geojson', format: new GeoJSON<Feature>() }),
@@ -63,7 +66,7 @@ export function createLayers(): AppLayers {
   const sketch = new VectorLayer({ source: new VectorSource<Feature>(), style: sketchStyle });
   const highlight = new VectorLayer({ source: new VectorSource<Feature>(), style: highlightStyle });
 
-  return { osm, provinces, points, pointsSource, sketch, highlight };
+  return { base, provinces, points, pointsSource, sketch, highlight };
 }
 
 /**

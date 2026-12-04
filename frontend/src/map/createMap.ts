@@ -11,7 +11,7 @@ export const TURKEY_ZOOM = 6;
 export function createMap(target: HTMLElement, layers: AppLayers): OlMap {
   return new OlMap({
     target,
-    layers: [layers.osm, layers.provinces, layers.points, layers.sketch, layers.highlight],
+    layers: [layers.base, layers.provinces, layers.points, layers.sketch, layers.highlight],
     view: new View({ projection: 'EPSG:3857', center: TURKEY_CENTER, zoom: TURKEY_ZOOM }),
     // Scale bar: used to eyeball that a 500 m buffer really is 500 m on the ground.
     controls: defaultControls().extend([new ScaleLine({ units: 'metric' })]),
