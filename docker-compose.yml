@@ -1,3 +1,5 @@
+# docker compose up --build  →  http://localhost:8080 (app), http://localhost:8080/swagger (API docs)
+# Host ports can be moved with WEB_PORT / DB_PORT, e.g. to run a second copy next to a development setup.
 services:
   db:
     # postgis/postgis publishes amd64 only; imresamu/postgis is the multi-arch (amd64 + arm64) build
@@ -8,7 +10,7 @@ services:
       POSTGRES_USER: points
       POSTGRES_PASSWORD: points
     ports:
-      - "5433:5432"   # 5433 on the host so a local Postgres on 5432 does not collide
+      - "${DB_PORT:-5433}:5432"   # 5433 on the host so a local Postgres on 5432 does not collide
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -16,6 +18,25 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      # GSS Encryption Mode=Disable: plain password auth on the compose network; otherwise Npgsql probes for
+      # Kerberos (libgssapi_krb5), which the aspnet image does not ship, and logs a load error on every start.
+      ConnectionStrings__Points: "Host=db;Port=5432;Database=points;Username=points;Password=points;GSS Encryption Mode=Disable"
+      Points__SeedDemoData: "true"   # the 30 demo points, only when the table is empty
+    depends_on:
+      db:
+        condition: service_healthy   # plus the API's own migrate retry
+    # no host port: the API is reached through nginx (web) at /api and /swagger
+
+  web:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
