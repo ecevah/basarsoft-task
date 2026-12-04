@@ -40,6 +40,28 @@ cd frontend && npm ci && npm run dev
 
 Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler (`Points:SeedDemoData`).
 
+## Ödev gereksinimleri
+
+Ödev PDF'indeki maddelerin nasıl karşılandığı. "Elle" yazan satırlar tarayıcıda doğrulandı; dosya ve test bazında
+ayrıntılı eşleme `docs/requirements-map.md` içindedir.
+
+| # | Gereksinim | Nasıl karşılandı | Doğrulama |
+|---|---|---|---|
+| 1 | Harita açılması | Tek sayfa; üstte toolbar, altında OpenLayers 10 haritası, OSM altlığı, açılışta Türkiye görünümü; alt çubukta fare konumu 4326 ve 3857 olarak | Elle |
+| 2 | Nokta ekleme | "Add Point" → haritaya tıklama → modal (ad, kod, açıklama, kategori); kayıtta id, 4326 `location`, 3857 generated kolonlar, `created_at`; 10 m içinde nokta varsa uyarı ve onayla ekleme | Integration (ekleme, 409 → `force`), elle |
+| 3 | Listeleme / sorgulama | "Query Points" modal'ı: ad, numara, kategori, enlem, boylam, tarih kolonları; ad/kategori/numara filtresi, sıralama ve sayfalama sunucuda; satıra tıklayınca harita oraya gider ve nokta vurgulanır | Integration (filtre, sıralama, sayfalama, Türkçe arama), elle |
+| 4 | Haritada gösterim | Açılışta bbox ile tüm noktalar; kategoriye göre renk; cluster, zoom 17'de tamamen çözülür; cluster'a tıklayınca yakınlaşır | Integration (bbox GeoJSON), elle |
+| 5 | Güncelleme ve silme | Noktaya tıklayınca popup; düzenleme (konum dahil) ve onaylı silme | Integration (güncelleme 3 senaryo, silme), elle |
+| 6 | Mekânsal sorgu | A: 500/1000/5000 m jeodezik buffer, mesafeye göre sıralı liste; B: dikdörtgen; C: serbest poligon (Backspace ile son köşe geri alınır); bulunanlar listelenir ve vurgulanır | Integration (jeodezik buffer, sıralama, sınırdaki noktalar, geçersiz poligon), elle |
+| 7 | Koordinat sistemi | Tıklanan nokta 4326 ve 3857 olarak gösterilir; iki sistem de saklanır (3857 veritabanında türetilir) | Unit (`WebMercator`), integration (C# ↔ PostGIS ≤ 1 mm) |
+| 8 | Dışa aktarma | Tablodaki filtrelerle GeoJSON (RFC 7946) ve CSV; mekânsal sonuç panelinden seçili noktaların GeoJSON'u | Unit (GeoJSON/CSV yazıcı), integration (3 export testi) |
+| 9 | Katman yönetimi | OSM, nokta katmanı, Türkiye il sınırları (geoBoundaries); "Layers" ile açma/kapama | Elle |
+| 10 | Teknik beklentiler | Katmanlı backend, RFC 7807 hata yanıtları, istemci ve sunucuda aynı form kuralları, README | 93 test, `npm run build` + `npm run lint` uyarısız |
+
+**Opsiyoneller:** Docker (db + api + web), sunucu tarafı bbox sorgusu, 10 000+ kayıt yaklaşımı (GIST index'ler,
+EXPLAIN ve ölçümler aşağıda), loglama (Serilog), unit/integration testler ve çizim sırasında undo (Backspace)
+yapıldı. WKT/GeoJSON import, ölçüm aracı, redo ve kimlik doğrulama yapılmadı.
+
 ## Mimari
 
 ```
@@ -60,6 +82,29 @@ db/             10k performans seed'i, EXPLAIN betikleri ve çıktıları, perfo
 Bağımlılık yönü `Api → Application ← Infrastructure`: Application, veritabanını `IPointRepository` arayüzü
 üzerinden görür; PostGIS'e özgü SQL yalnızca Infrastructure'dadır.
 
+## Teknolojiler
+
+| Teknoloji | Sürüm | Neden seçildi |
+|---|---|---|
+| .NET / ASP.NET Core | 10.0 (LTS) | Güncel LTS sürüm; controller'lar, ProblemDetails ve DI çerçevenin içinde geliyor. |
+| EF Core | 10.0.15 | Şema ve migration'lar kodla birlikte sürümleniyor; basit CRUD ve filtreler LINQ ile tip güvenli yazılıyor. |
+| Npgsql EF Core provider + NetTopologySuite | 10.0.4 (NTS 2.6.0) | PostGIS `geometry` kolonunu NTS `Point`/`Polygon` olarak eşliyor; `ST_DWithin`, `ST_Covers`, `&&` LINQ'ten ya da parametreli SQL'den çağrılıyor. |
+| EFCore.NamingConventions | 10.0.1 | Tablo, kolon ve index adlarını snake_case üretiyor; SQL'de ve `psql`'de tırnak gerekmiyor. |
+| FluentValidation | 12.2.0 | Kurallar ve Türkçe mesajlar tek yerde; birim testi kolay ve 400 yanıtında alan bazlı hataya dönüşüyor. |
+| Serilog.AspNetCore | 10.0.0 | Her isteğe tek satır log (süre, durum kodu); 4xx Warning, 5xx Error seviyesinde. |
+| Swashbuckle.AspNetCore | 11.0.1 | .NET 10 şablonu Swagger UI içermiyor; `/swagger` ile API elle denenebiliyor. |
+| PostgreSQL + PostGIS | 16.4 + 3.4.3 (`imresamu/postgis:16-3.4`) | Mekânsal index (GIST), geography ile metre cinsinden mesafe, `ST_Transform`. İmaj amd64 ve arm64 için yayınlandığından Apple Silicon'da emülasyonsuz çalışıyor. |
+| React | 18.3.1 | Bileşen yapısı ve hook'lar; harita yaşam döngüsü effect/cleanup ile yönetiliyor. |
+| OpenLayers | 10.11.0 | Ödevin istediği kütüphane; cluster, `Draw`/`createBox`, `MousePosition`, `Overlay`, `ol/proj` dönüşümleri hazır geliyor. |
+| Mantine (core, form, hooks, modals, notifications) | 7.17.8 | Modal, tablo, form, bildirim ve onay pencereleri için hazır, erişilebilir bileşenler; ayrı bir CSS framework'üne gerek bırakmıyor. |
+| TypeScript | 7.0.2 | API tipleri (`PointDto`, `ProblemDetails`) frontend'de derleme zamanında kontrol ediliyor. |
+| Vite | 8.4.1 | Hızlı geliştirme sunucusu ve `/api` proxy'si (CORS gerekmiyor); production build'de React/OL/Mantine ayrı chunk'lara bölünüyor. |
+| oxlint | 1.96.0 | Hızlı lint; `npm run lint`. |
+| nginx | 1.27 (alpine) | Production'da statik dosyaları sunuyor; `/api` ve `/swagger`'ı API container'ına aktarıyor; gzip, `/assets` için uzun cache, SPA fallback. |
+| Docker / Docker Compose | — | `docker compose up --build` ile db + api + web tek komutla ayağa kalkıyor. |
+| xUnit + Microsoft.AspNetCore.Mvc.Testing | 2.9.3 + 10.0.15 | API, gerçek HTTP pipeline'ı ile bellekte ayağa kaldırılıp test ediliyor. |
+| Testcontainers.PostgreSql | 4.17.0 | Integration testler gerçek bir PostGIS container'ında koşuyor; mekânsal SQL mock'lanmıyor. |
+
 ## API
 
 | Method | Yol | Amaç |
@@ -73,6 +118,7 @@ Bağımlılık yönü `Api → Application ← Infrastructure`: Application, ver
 | POST | `/api/spatial/buffer` | `{ lon, lat, radiusMeters }` (500/1000/5000), en yakından sıralı, `distanceMeters` ile |
 | POST | `/api/spatial/within` | `{ geometry: Polygon }` (GeoJSON, EPSG:4326), sınırdaki noktalar dahil |
 | GET | `/api/points/export?format=geojson\|csv&<tablo filtreleri>` | Dışa aktarma (CSV: UTF-8 BOM, `;` ayraç) |
+| POST | `/api/points/export` | `{ ids: [...] }` ile seçili noktaların GeoJSON'u (mekânsal sonuç paneli); en fazla 10 000 id, fazlası 400 |
 | GET | `/api/meta/categories` | Kategori listesi |
 | GET | `/api/health` | Veritabanı kontrolü |
 
@@ -122,9 +168,45 @@ tarayıcıda doğrulandı.
 - **Mekânsal sorgu sonuçları "Temizle"ye kadar kalır.** Buffer, dikdörtgen veya poligon sorgusunun sonuç paneli,
   çizilen şekil ve vurgulanan noktalar araç değiştirildiğinde ya da Esc'e basıldığında silinmez; panel
   "Temizle" (veya ✕) ile kapanır. Yeni bir mekânsal sorgu öncekinin yerini alır. Böylece kullanıcı sonuçlara
-  bakarken haritada gezinebilir veya bir noktanın popup'ını açabilir.
+  bakarken haritada gezinebilir veya bir noktanın popup'ını açabilir. Paneldeki "GeoJSON indir" yalnızca o
+  sonuçtaki noktaları id listesiyle (`POST /api/points/export`) dışa aktarır.
+- **Buffer merkezi noktaya yapışır.** Buffer aracıyla tıklanan pikselin ~6 px yakınında tek bir nokta (tek elemanlı
+  cluster dahil) varsa merkez o noktanın koordinatı olur ve panel başlığında noktanın adı görünür; yoksa tıklanan
+  yer merkez alınır.
+- **"Son tıklama" her tıklamada güncellenir:** araç aktif değilken bir noktaya ya da cluster'a tıklamak da dahil.
 - **Vurgu statik bir halkadır.** Bulunan noktalar kırmızı bir halkayla işaretlenir; nabız (pulse) animasyonu bilinçli
   olarak eklenmedi.
+
+## Veri modeli
+
+Tek tablo, `points` (`\d points` çıktısıyla karşılaştırıldı):
+
+| Kolon | Tip | Kısıt / varsayılan |
+|---|---|---|
+| `id` | `uuid` | PRIMARY KEY (`pk_points`); uygulama üretir |
+| `name` | `varchar(100)` | NOT NULL |
+| `code` | `varchar(50)` | NOT NULL, UNIQUE (`ix_points_code`) |
+| `description` | `varchar(500)` | NULL olabilir |
+| `category` | `varchar(20)` | NOT NULL; enum adı metin olarak (`Ofis`, `Depo`, `Bayi`, `Musteri`) |
+| `location` | `geometry(Point,4326)` | NOT NULL; kaynak koordinat (boylam, enlem) |
+| `x3857` | `double precision` | NOT NULL, `GENERATED ALWAYS AS (ST_X(ST_Transform(location, 3857))) STORED` |
+| `y3857` | `double precision` | NOT NULL, `GENERATED ALWAYS AS (ST_Y(ST_Transform(location, 3857))) STORED` |
+| `created_at` | `timestamptz` | NOT NULL, varsayılan `now()` |
+| `updated_at` | `timestamptz` | NULL olabilir; güncellemede dolar |
+
+Index'ler ve hangi sorgu için oldukları:
+
+| Index | Tür | Kullanan sorgu |
+|---|---|---|
+| `ix_points_location` | GIST, `location` | Harita katmanının bbox sorgusu (`location && ST_MakeEnvelope(…)`) ve poligon/dikdörtgen seçimi (`ST_Covers(@polygon, location)`) |
+| `ix_points_location_geog` | GIST, `(location::geography)` ifadesi | Metre cinsinden mesafe: buffer (`ST_DWithin(location::geography, …)`) ve eklemede/güncellemede 10 m yakınlık kontrolü |
+| `ix_points_code` | B-tree, UNIQUE | Kod tekilliğini veritabanı düzeyinde garanti eder; kod çakışması kontrolü (`code = @code AND id <> @id`) bu index'ten okunur |
+| `ix_points_category` | B-tree | Tablodaki kategori filtresi (`category = @category`) |
+
+`pk_points` tek kayıt okuma/güncelleme/silme ve id listesiyle export (`id = ANY(@ids)`) içindir. Ad ve kod araması
+`lower(translate(…)) LIKE '%…%'` biçiminde olduğu için bu index'leri kullanamaz; 10 bin satırda liste sorgusu
+12 ms altında kaldığından (Performans bölümü) trigram index eklenmedi. `x3857`/`y3857` index'lenmez: sorgular
+4326 `location` üzerinden çalışır, bu kolonlar yalnızca okunur.
 
 ## Mekânsal indeksler ve EXPLAIN (10 030 nokta)
 
@@ -217,7 +299,7 @@ veride sunucu tarafı cluster ya da vector tile gerekir.
 cd backend && dotnet test
 ```
 
-92 test (Docker gerekir; integration testler Testcontainers ile geçici bir PostGIS container'ı açar):
+93 test (Docker gerekir; integration testler Testcontainers ile geçici bir PostGIS container'ı açar):
 
 - **Unit:** `WebMercator` dönüşümü (Ankara referans değeri PostGIS'ten alındı); validasyon kuralları (alan
   sınırları, kod biçimi, sıralama whitelist'i, sayfalama, buffer yarıçapı, poligon kapalılığı/geçerliliği/köşe
@@ -225,7 +307,7 @@ cd backend && dotnet test
 - **Integration (gerçek PostGIS):** ekleme ve iki koordinat sistemi, yakın nokta 409 → `force` 201, kod çakışması,
   alan hataları, 404 ProblemDetails, güncellemede kendini hariç tutma (aynı kod/konum 200, başkasının kodu 409,
   başkasına yakın konum 409 → `force` 200 ve 3857'nin değişmesi), silme, liste filtre/sıralama/sayfalama, Türkçe İ/ı araması, bbox
-  GeoJSON, CSV/GeoJSON export, buffer'ın jeodezik olması (450 m var, 550 m yok) ve mesafe sırası, desteklenmeyen
+  GeoJSON, CSV/GeoJSON export, id listesiyle export (sıra, boş liste ve 10 000 sınırı), buffer'ın jeodezik olması (450 m var, 550 m yok) ve mesafe sırası, desteklenmeyen
   yarıçap, poligon sınırındaki noktalar, SRID'li geçerli poligon, geçersiz poligon, C# ↔ PostGIS Mercator eşitliği.
 
 Frontend için otomatik test yok; akışlar tarayıcıda elle doğrulandı. Tip kontrolü ve lint:
