@@ -12,6 +12,10 @@ body,
 }
 
 .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--mantine-color-gray-3);
   background: var(--mantine-color-white);
@@ -19,7 +23,30 @@ body,
 
 .toolbar-title {
   white-space: nowrap;
-  margin-right: 8px;
+  line-height: 1.1;
+}
+
+.toolbar-subtitle {
+  line-height: 1.2;
+}
+
+/* Narrow screens: icon-only buttons (the label stays as aria-label), so the whole toolbar fits in one row at 375 px. */
+@media (max-width: 720px) {
+  .toolbar {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .toolbar-subtitle,
+  .toolbar-label,
+  .toolbar-button .mantine-Button-section[data-position='right'] {
+    display: none;
+  }
+  .toolbar-button {
+    --button-padding-x: 8px;
+  }
+  .toolbar-button .mantine-Button-section[data-position='left'] {
+    margin-inline-end: 0;
+  }
 }
 
 .map-area {

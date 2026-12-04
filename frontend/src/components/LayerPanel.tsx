@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { Button, Checkbox, Popover, Stack, Text } from '@mantine/core';
+import { IconStack2 } from '@tabler/icons-react';
 import type BaseLayer from 'ol/layer/Base';
 import { LAYER_TITLES, type LayerKey } from '../map/layers';
 import { useMap } from '../map/useMap';
+import { ICON, toolbarButton } from './toolbarButton';
 
 const LAYER_ORDER: LayerKey[] = ['points', 'provinces', 'osm'];
 
@@ -13,9 +15,7 @@ export function LayerPanel() {
   return (
     <Popover position="bottom-end" shadow="md" withinPortal>
       <Popover.Target>
-        <Button variant="default" disabled={!layers}>
-          Layers
-        </Button>
+        <Button {...toolbarButton(<IconStack2 {...ICON} />, 'Layers')} disabled={!layers} />
       </Popover.Target>
       <Popover.Dropdown>
         <Text size="xs" c="dimmed" mb={6}>
