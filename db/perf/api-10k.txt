@@ -1,0 +1,16 @@
+Makine: Apple M3 Pro, 18 GB · API: Release build (dotnet run -c Release) · PostGIS 16-3.4 (Docker) · 10 030 nokta
+
+Base: http://localhost:5080 · runs per request: 20 · 2026-12-04T10:14Z
+
+| İstek | medyan ms | p95 ms | yanıt KB |
+|---|---:|---:|---:|
+| features — Türkiye görünümü (zoom 6) | 21.9 | 26.3 | 3165.6 |
+| features — İzmir merkezi (zoom ~12) | 3.2 | 3.9 | 1.3 |
+| liste — ilk sayfa (20, createdAt desc) | 7.5 | 8.2 | 5.7 |
+| liste — ad filtresi + ada göre sıralama | 11.9 | 12.5 | 5.7 |
+| buffer — İzmir 5000 m | 5.8 | 6.5 | 0.9 |
+| within — İzmir çevresi küçük poligon | 4.1 | 4.5 | 3.4 |
+| export — tüm noktalar GeoJSON | 25.9 | 32.5 | 3165.6 |
+| export — tüm noktalar CSV | 20.5 | 27.6 | 1392.5 |
+
+features (Türkiye görünümü) gzip ile: 618.7 KB
