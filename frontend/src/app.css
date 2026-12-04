@@ -15,7 +15,6 @@ body,
   padding: 8px 12px;
   border-bottom: 1px solid var(--mantine-color-gray-3);
   background: var(--mantine-color-white);
-  overflow-x: auto;
 }
 
 .toolbar-title {

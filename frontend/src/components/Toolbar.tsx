@@ -27,7 +27,7 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
 
   return (
     <header className="toolbar">
-      <Group gap="sm" wrap="nowrap">
+      <Group gap="sm" wrap="wrap">
         <Title order={4} className="toolbar-title">
           Nokta Yönetimi
         </Title>
