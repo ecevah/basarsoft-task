@@ -1,0 +1,58 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+}
+
+.toolbar {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--mantine-color-gray-3);
+  background: var(--mantine-color-white);
+  overflow-x: auto;
+}
+
+.toolbar-title {
+  white-space: nowrap;
+  margin-right: 8px;
+}
+
+.map-area {
+  position: relative;
+  min-height: 0;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.cursor-crosshair {
+  cursor: crosshair;
+}
+
+.coordinate-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 6px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  border-top: 1px solid var(--mantine-color-gray-3);
+  background: var(--mantine-color-gray-0);
+}
+
+.coordinate-label {
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+}
+
+.mouse-position {
+  display: inline;
+}
