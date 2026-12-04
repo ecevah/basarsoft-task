@@ -55,3 +55,15 @@ export interface MapCoordinate {
   x3857: number;
   y3857: number;
 }
+
+/** A point returned by a spatial query; buffer results also carry the geodesic distance to the clicked spot. */
+export type SpatialItem = PointDto & { distanceMeters?: number };
+
+export const BUFFER_RADII = [500, 1000, 5000] as const;
+export type BufferRadius = (typeof BUFFER_RADII)[number];
+
+/** RFC 7946 Polygon, EPSG:4326, [lon, lat] positions, closed rings. */
+export interface GeoJsonPolygon {
+  type: 'Polygon';
+  coordinates: number[][][];
+}

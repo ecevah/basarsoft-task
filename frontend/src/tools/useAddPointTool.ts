@@ -3,6 +3,7 @@ import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
 import { useMap } from '../map/useMap';
 import type { MapCoordinate } from '../types';
+import { useCrosshairCursor } from './useCrosshairCursor';
 
 /**
  * "Add Point" tool. While active the map cursor is a crosshair; a click (routed by useMapClick) becomes the
@@ -13,14 +14,7 @@ export function useAddPointTool(active: boolean) {
   const handles = useMap();
   const [draft, setDraft] = useState<MapCoordinate | null>(null);
 
-  // Crosshair cursor only while the tool is active.
-  useEffect(() => {
-    if (!handles || !active) return;
-    const viewport = handles.map.getViewport();
-    if (!viewport) return;
-    viewport.classList.add('cursor-crosshair');
-    return () => viewport.classList.remove('cursor-crosshair');
-  }, [handles, active]);
+  useCrosshairCursor(active);
 
   // Leaving the tool (Esc, another tool) discards an unsaved draft. Adjusted during render, not in an effect,
   // so there is no extra render with a stale marker (https://react.dev/learn/you-might-not-need-an-effect).
