@@ -1,4 +1,6 @@
 import type Feature from 'ol/Feature';
+import type OlMap from 'ol/Map';
+import type { EventsKey } from 'ol/events';
 import GeoJSON from 'ol/format/GeoJSON';
 import TileLayer from 'ol/layer/Tile';
 import VectorLayer from 'ol/layer/Vector';
@@ -9,6 +11,10 @@ import OSM from 'ol/source/OSM';
 import VectorSource from 'ol/source/Vector';
 import { pointsApi } from '../api/points';
 import { clusterStyle, highlightStyle, provinceStyle, sketchStyle } from './styles';
+
+const CLUSTER_DISTANCE = 40;
+/** From this zoom on, points are no longer clustered, so even points a few metres apart can be clicked one by one. */
+export const DECLUSTER_ZOOM = 17;
 
 export type LayerKey = 'osm' | 'provinces' | 'points';
 
@@ -49,7 +55,7 @@ export function createLayers(): AppLayers {
   });
 
   const points = new VectorLayer({
-    source: new Cluster<Feature>({ distance: 40, minDistance: 20, source: pointsSource }),
+    source: new Cluster<Feature>({ distance: CLUSTER_DISTANCE, minDistance: 20, source: pointsSource }),
     style: clusterStyle,
     properties: { key: 'points' },
   });
@@ -58,4 +64,16 @@ export function createLayers(): AppLayers {
   const highlight = new VectorLayer({ source: new VectorSource<Feature>(), style: highlightStyle });
 
   return { osm, provinces, points, pointsSource, sketch, highlight };
+}
+
+/**
+ * A cluster of points 5 m apart (allowed with force=true) would never split at the default distance, and clicking
+ * it would only zoom to the same place. Clustering is switched off at DECLUSTER_ZOOM and above.
+ */
+export function declusterAtHighZoom(map: OlMap, layers: AppLayers): EventsKey {
+  const view = map.getView();
+  const cluster = layers.points.getSource();
+  const apply = () => cluster?.setDistance((view.getZoom() ?? 0) >= DECLUSTER_ZOOM ? 0 : CLUSTER_DISTANCE);
+  apply();
+  return view.on('change:resolution', apply);
 }
