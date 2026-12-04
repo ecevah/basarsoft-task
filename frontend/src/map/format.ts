@@ -14,7 +14,11 @@ export function toMapCoordinate(coordinate3857: Coordinate): MapCoordinate {
   return { lon, lat, x3857: coordinate3857[0], y3857: coordinate3857[1] };
 }
 
-export const formatBoth = (c: MapCoordinate) => `${format4326(c.lon, c.lat)} (4326) | ${format3857(c.x3857, c.y3857)} (3857)`;
+/** A map coordinate in both systems: [EPSG:4326 text, EPSG:3857 text]. */
+export const formatBoth = (c: MapCoordinate): [string, string] => [
+  `${format4326(c.lon, c.lat)} (4326)`,
+  `${format3857(c.x3857, c.y3857)} (3857)`,
+];
 
 const dateTimeFormat = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 /** API timestamps (ISO 8601, UTC) in the user's local time, Turkish format. */

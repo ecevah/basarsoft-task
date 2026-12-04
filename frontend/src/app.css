@@ -492,6 +492,7 @@ body {
   gap: 2px 24px;
   padding: 0 8px;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--app-ink);
 }
 
@@ -512,8 +513,16 @@ body {
   color: var(--app-muted);
 }
 
+/*
+ * The bar's height must not change with its text: the map takes the rest of the screen, so a taller bar shrinks the
+ * map between a tap and its click event (see CoordinateBar). Each value keeps to one line and reserves the width of
+ * the longest one it can show (66 characters: "-180.000000, -85.051129 (4326) | -20037508.34, -20037508.34 (3857)"),
+ * so whether the items share a row depends only on the screen width.
+ */
 .coordinate-value {
   font-family: var(--app-mono);
+  white-space: nowrap;
+  min-width: 66ch;
 }
 
 .mouse-position {
@@ -688,6 +697,20 @@ body {
   }
   .coordinate-label {
     font-size: 10px;
+  }
+  /* Phones: one row per item, the two systems on two lines (at most 30 characters each), so always four lines. */
+  .coordinate-item {
+    flex-basis: 100%;
+  }
+  .coordinate-value {
+    min-width: 0;
+    min-height: 3em;
+  }
+  .coordinate-part {
+    display: block;
+  }
+  .coordinate-sep {
+    display: none;
   }
 }
 
