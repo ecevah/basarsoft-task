@@ -31,10 +31,19 @@ import { toGeoJsonPolygon, useDrawSelectTool } from './tools/useDrawSelectTool';
 import { useMapClick } from './tools/useMapClick';
 import { useMeasureTool } from './tools/useMeasureTool';
 import { usePointerCursor } from './tools/usePointerCursor';
-import type { BufferRadius, MapCoordinate, PointDto, SpatialItem } from './types';
+import { BUFFER_RADII, type BufferRadius, type MapCoordinate, type PointDto, type SpatialItem } from './types';
 import { useIsMobile } from './useIsMobile';
 
 const BUFFER_SNAP_PX = 6;
+const AREA_EMPTY_HINT = 'Çizilen alanın içinde nokta yok. Daha geniş bir alan çizmeyi deneyin.';
+
+/** Zero points in a buffer: suggest the next radius, or another spot when already at the largest one. */
+function bufferEmptyHint(radius: BufferRadius): string {
+  const larger = BUFFER_RADII.find((r) => r > radius);
+  return larger
+    ? `${radius} m içinde nokta yok. Buffer menüsünden ${larger} m seçin ya da başka bir yere tıklayın.`
+    : `${radius} m içinde nokta yok. Başka bir yere tıklayın.`;
+}
 
 export default function App() {
   const handles = useMap();
@@ -60,7 +69,7 @@ export default function App() {
   useCrosshairCursor(tool === 'buffer');
   useMeasureTool(tool === 'measureLength' ? 'length' : tool === 'measureArea' ? 'area' : null);
   useDrawSelectTool(tool === 'rectangle' || tool === 'polygon' ? tool : null, (polygon3857) =>
-    void runSpatial(tool === 'rectangle' ? 'Dikdörtgen' : 'Poligon', polygon3857, () =>
+    void runSpatial(tool === 'rectangle' ? 'Dikdörtgen' : 'Poligon', AREA_EMPTY_HINT, polygon3857, () =>
       spatialApi.within(toGeoJsonPolygon(polygon3857)),
     ),
   );
@@ -131,7 +140,7 @@ export default function App() {
         const padding = isMobile ? [110, 24, mapHeight / 2 + 24, 24] : [80, 380, 80, 80];
         handles.map.getView().fit(circle.getExtent(), { padding, duration: 500 });
         const title = snapped ? `${bufferRadius} m buffer · ${snapped.get('name') as string}` : `${bufferRadius} m buffer`;
-        void runSpatial(title, circle, () => spatialApi.buffer(center.lon, center.lat, bufferRadius));
+        void runSpatial(title, bufferEmptyHint(bufferRadius), circle, () => spatialApi.buffer(center.lon, center.lat, bufferRadius));
         return;
       }
       default:
@@ -157,16 +166,16 @@ export default function App() {
     view.fit(extent, { padding: [60, 60, 60, 60], maxZoom: DECLUSTER_ZOOM, duration: 500 });
   }
 
-  async function runSpatial(title: string, shape: Polygon, run: () => Promise<{ items: SpatialItem[] }>) {
+  async function runSpatial(title: string, emptyHint: string, shape: Polygon, run: () => Promise<{ items: SpatialItem[] }>) {
     const seq = ++spatialSeq.current;
     closePopup();
     setHighlighted([]);
     setSpatialShape(shape);
-    setSpatial({ title, items: null });
+    setSpatial({ title, emptyHint, items: null });
     try {
       const { items } = await run();
       if (seq !== spatialSeq.current) return;
-      setSpatial({ title, items });
+      setSpatial({ title, emptyHint, items });
       setHighlighted(items);
     } catch (error) {
       if (seq !== spatialSeq.current) return;

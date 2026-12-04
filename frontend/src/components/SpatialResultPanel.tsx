@@ -9,6 +9,8 @@ export interface SpatialResult {
   title: string;
   /** null while the request is running. */
   items: SpatialItem[] | null;
+  /** What to try next when nothing was found, e.g. a larger buffer radius. */
+  emptyHint: string;
 }
 
 interface SpatialResultPanelProps {
@@ -23,7 +25,7 @@ const formatDistance = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${numb
 
 /** Buffer / rectangle / polygon results over the map: count, list (nearest first for buffer), go to, clear. */
 export function SpatialResultPanel({ result, onGoTo, onClear, onExport }: SpatialResultPanelProps) {
-  const { title, items } = result;
+  const { title, items, emptyHint } = result;
   const [exporting, setExporting] = useState(false);
   const isMobile = useIsMobile();
 
@@ -53,7 +55,7 @@ export function SpatialResultPanel({ result, onGoTo, onClear, onExport }: Spatia
       {!items && <Loader size="sm" />}
       {items && items.length === 0 && (
         <Text size="sm" c="dimmed">
-          Bu alanda nokta yok.
+          {emptyHint}
         </Text>
       )}
       {items && items.length > 0 && (
