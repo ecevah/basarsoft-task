@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+PointsApp.Tests/
+*.user
+.vs/
+TestResults/
