@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Badge, Button, CloseButton, Group, Loader, Paper, ScrollArea, Stack, Text } from '@mantine/core';
 import { CATEGORY_COLORS } from '../map/styles';
 import { CATEGORY_LABELS, type SpatialItem } from '../types';
+import { useIsMobile } from '../useIsMobile';
 
 export interface SpatialResult {
   /** What was asked, e.g. "500 m buffer", "Dikdörtgen", "Poligon". */
@@ -24,6 +25,7 @@ const formatDistance = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${numb
 export function SpatialResultPanel({ result, onGoTo, onClear, onExport }: SpatialResultPanelProps) {
   const { title, items } = result;
   const [exporting, setExporting] = useState(false);
+  const isMobile = useIsMobile();
 
   async function handleExport(list: SpatialItem[]) {
     setExporting(true);
@@ -55,7 +57,7 @@ export function SpatialResultPanel({ result, onGoTo, onClear, onExport }: Spatia
         </Text>
       )}
       {items && items.length > 0 && (
-        <ScrollArea.Autosize mah={360} type="auto">
+        <ScrollArea.Autosize mah={isMobile ? 'calc(50dvh - 140px)' : 360} type="auto">
           <Stack gap={6}>
             {items.map((item) => (
               <Group key={item.id} justify="space-between" wrap="nowrap" gap="xs" className="spatial-item">

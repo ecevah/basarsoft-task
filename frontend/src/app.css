@@ -31,7 +31,7 @@ body,
 }
 
 /* Narrow screens: icon-only buttons (the label stays as aria-label), so the whole toolbar fits in one row at 375 px. */
-@media (max-width: 720px) {
+@media (max-width: 48em) {
   .toolbar {
     gap: 6px;
     padding: 6px 8px;
@@ -88,8 +88,9 @@ body,
 }
 
 .point-popup {
-  min-width: 260px;
-  max-width: 320px;
+  min-width: min(260px, calc(100vw - 32px));
+  max-width: min(320px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
 }
 
 .spatial-panel {
@@ -110,4 +111,47 @@ body,
   z-index: 2;
   pointer-events: none;
   white-space: nowrap;
+}
+
+/* Narrow screens (Mantine sm, 48em): the result panel becomes a bottom sheet, the tool hint moves to the top. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 48em) {
+  .spatial-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 50%;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    animation: sheet-up 200ms ease-out;
+  }
+  .tool-hint {
+    top: 8px;
+    bottom: auto;
+    width: max-content;
+    max-width: calc(100% - 96px);
+    white-space: normal;
+    text-align: center;
+  }
+  .coordinate-bar {
+    font-size: 11px;
+    gap: 2px 12px;
+    padding: 4px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spatial-panel {
+    animation: none;
+  }
 }

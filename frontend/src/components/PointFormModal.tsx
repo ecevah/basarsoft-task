@@ -9,6 +9,7 @@ import { CATEGORIES, CATEGORY_LABELS, type Category, type MapCoordinate, type Po
 import { MESSAGES, pointRules } from '../validation';
 import { confirm } from './confirm';
 import { notifyError } from './notifyError';
+import { useIsMobile } from '../useIsMobile';
 
 /** One form for both flows: create (location picked on the map) and edit (opened from the popup). */
 export type PointFormTarget = { mode: 'create'; location: MapCoordinate } | { mode: 'edit'; point: PointDto };
@@ -24,6 +25,7 @@ export function PointFormModal({ target, onClose, onSaved }: PointFormModalProps
   const [shown, setShown] = useState(target);
   if (target && target !== shown) setShown(target);
   const current = target ?? shown;
+  const isMobile = useIsMobile();
 
   return (
     <Modal
@@ -33,6 +35,7 @@ export function PointFormModal({ target, onClose, onSaved }: PointFormModalProps
       title={current?.mode === 'edit' ? 'Noktayı düzenle' : 'Yeni nokta'}
       size="lg"
       centered
+      fullScreen={isMobile}
     >
       {current && (
         // key: a different target mounts a fresh form instead of reusing the previous values

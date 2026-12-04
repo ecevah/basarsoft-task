@@ -31,6 +31,7 @@ import { useMapClick } from './tools/useMapClick';
 import { useMeasureTool } from './tools/useMeasureTool';
 import { usePointerCursor } from './tools/usePointerCursor';
 import type { BufferRadius, MapCoordinate, PointDto, SpatialItem } from './types';
+import { useIsMobile } from './useIsMobile';
 
 const BUFFER_SNAP_PX = 6;
 
@@ -48,6 +49,7 @@ export default function App() {
   // Last buffer/rectangle/polygon query: its shape on the sketch layer, its result in the panel.
   const [spatial, setSpatial] = useState<SpatialResult | null>(null);
   const [spatialShape, setSpatialShape] = useState<Polygon | null>(null);
+  const isMobile = useIsMobile();
   const spatialSeq = useRef(0); // only the latest spatial request may write its result
   const addPoint = useAddPointTool(tool === 'addPoint');
   usePointerCursor(tool === 'none');
@@ -123,7 +125,10 @@ export default function App() {
         const center = snapped ? toMapCoordinate((snapped.getGeometry() as Point).getCoordinates()) : coordinate;
         // Geodesic circle (same metres as the server's geography ST_DWithin), drawn in the view projection.
         const circle = circular([center.lon, center.lat], bufferRadius, 64).transform('EPSG:4326', 'EPSG:3857') as Polygon;
-        handles.map.getView().fit(circle.getExtent(), { padding: [80, 380, 80, 80], duration: 500 });
+        // Keep the circle clear of the result panel: on the right on desktop, the bottom sheet (half height) on mobile.
+        const mapHeight = handles.map.getSize()?.[1] ?? 0;
+        const padding = isMobile ? [110, 24, mapHeight / 2 + 24, 24] : [80, 380, 80, 80];
+        handles.map.getView().fit(circle.getExtent(), { padding, duration: 500 });
         const title = snapped ? `${bufferRadius} m buffer · ${snapped.get('name') as string}` : `${bufferRadius} m buffer`;
         void runSpatial(title, circle, () => spatialApi.buffer(center.lon, center.lat, bufferRadius));
         return;

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Group, Loader, Modal, Pagination, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Alert, Badge, Button, Group, Loader, Modal, Pagination, Select, SimpleGrid, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { pointsApi, type PointQuery } from '../api/points';
 import { ApiError, NETWORK_ERROR_MESSAGE } from '../api/client';
 import { formatDateTime } from '../map/format';
 import { CATEGORY_COLORS } from '../map/styles';
+import { useIsMobile } from '../useIsMobile';
 import { CATEGORIES, CATEGORY_LABELS, type Category, type PagedResult, type PointDto } from '../types';
 
 type SortField = NonNullable<PointQuery['sort']>;
@@ -30,6 +31,7 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
   const [category, setCategory] = useState<Category | null>(null);
   const [sort, setSort] = useState<{ field: SortField; dir: 'asc' | 'desc' }>({ field: 'createdAt', dir: 'desc' });
   const [page, setPage] = useState(1);
+  const isMobile = useIsMobile();
   const [debouncedName] = useDebouncedValue(name.trim(), DEBOUNCE_MS);
   const [debouncedCode] = useDebouncedValue(code.trim(), DEBOUNCE_MS);
 
@@ -92,8 +94,8 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
   );
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Noktaları sorgula" size="xl" centered>
-      <Group grow align="flex-end" mb="sm">
+    <Modal opened={opened} onClose={onClose} title="Noktaları sorgula" size="xl" centered fullScreen={isMobile}>
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm" verticalSpacing={6} mb="sm">
         <TextInput
           label="Ad"
           placeholder="Ada göre filtrele"
@@ -123,7 +125,7 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
             filterChanged();
           }}
         />
-      </Group>
+      </SimpleGrid>
 
       {result?.error && result.key === queryKey && (
         <Alert color="red" title="Sorgu başarısız" mb="sm">
@@ -131,7 +133,7 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
         </Alert>
       )}
 
-      <Table.ScrollContainer minWidth={640} mah={420}>
+      <Table.ScrollContainer minWidth={640} mah={isMobile ? 'calc(100dvh - 420px)' : 420}>
         <Table striped highlightOnHover stickyHeader>
           <Table.Thead>
             <Table.Tr>
