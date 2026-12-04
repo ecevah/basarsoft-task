@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Group, Loader, Modal, Pagination, Select, SimpleGrid, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Alert, Badge, Button, Group, Loader, Modal, Pagination, Select, SimpleGrid, Skeleton, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { pointsApi, type PointQuery } from '../api/points';
 import { ApiError, NETWORK_ERROR_MESSAGE } from '../api/client';
@@ -11,6 +11,8 @@ import { CATEGORIES, CATEGORY_LABELS, type Category, type PagedResult, type Poin
 type SortField = NonNullable<PointQuery['sort']>;
 
 const PAGE_SIZE = 20;
+const SKELETON_ROWS = 8;
+const COLUMNS = 6;
 const DEBOUNCE_MS = 300;
 
 interface QueryModalProps {
@@ -79,6 +81,14 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
   }
 
   const data = result?.data;
+  const hasFilters = Boolean(name.trim() || code.trim() || category);
+
+  function clearFilters() {
+    setName('');
+    setCode('');
+    setCategory(null);
+    setPage(1);
+  }
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   const header = (field: SortField | null, label: string) => (
@@ -145,7 +155,19 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
               {header('createdAt', 'Oluşturulma Tarihi')}
             </Table.Tr>
           </Table.Thead>
-          <Table.Tbody style={{ opacity: loading ? 0.5 : 1 }}>
+          {/* First load: skeleton rows. Later loads keep the previous page, dimmed, so the table does not jump. */}
+          <Table.Tbody style={{ opacity: loading && data ? 0.5 : 1 }} aria-busy={loading}>
+            {loading &&
+              !data &&
+              Array.from({ length: SKELETON_ROWS }, (_, row) => (
+                <Table.Tr key={`skeleton-${row}`}>
+                  {Array.from({ length: COLUMNS }, (_, col) => (
+                    <Table.Td key={col}>
+                      <Skeleton height={14} radius="sm" />
+                    </Table.Td>
+                  ))}
+                </Table.Tr>
+              ))}
             {data?.items.map((p) => (
               <Table.Tr key={p.id} onClick={() => onLocate(p)} style={{ cursor: 'pointer' }} title="Haritada göster">
                 <Table.Td>{p.name}</Table.Td>
@@ -160,12 +182,19 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
                 <Table.Td>{formatDateTime(p.createdAt)}</Table.Td>
               </Table.Tr>
             ))}
-            {data && data.items.length === 0 && (
+            {data && !loading && data.items.length === 0 && (
               <Table.Tr>
-                <Table.Td colSpan={6}>
-                  <Text c="dimmed" ta="center" py="md">
-                    Filtreye uyan nokta yok.
-                  </Text>
+                <Table.Td colSpan={COLUMNS}>
+                  <Stack align="center" gap={6} py="md">
+                    <Text c="dimmed" ta="center">
+                      {hasFilters ? 'Filtreye uyan nokta yok.' : 'Henüz nokta yok. "Add Point" ile haritaya tıklayarak ekleyebilirsiniz.'}
+                    </Text>
+                    {hasFilters && (
+                      <Button size="xs" variant="light" onClick={clearFilters}>
+                        Filtreleri temizle
+                      </Button>
+                    )}
+                  </Stack>
                 </Table.Td>
               </Table.Tr>
             )}
