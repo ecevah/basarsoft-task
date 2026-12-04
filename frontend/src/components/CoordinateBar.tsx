@@ -26,12 +26,13 @@ export function CoordinateBar({ lastClick }: { lastClick: MapCoordinate | null }
 
   return (
     <footer className="coordinate-bar">
-      <div>
-        <span className="coordinate-label">Mouse:</span> <span ref={mouseTarget} />
+      <div className="coordinate-item">
+        <span className="coordinate-label">Mouse</span>
+        <span ref={mouseTarget} className="coordinate-value" />
       </div>
-      <div>
-        <span className="coordinate-label">Son tıklama:</span>{' '}
-        <span data-testid="last-click">{lastClick ? formatBoth(lastClick) : '—'}</span>
+      <div className="coordinate-item">
+        <span className="coordinate-label">Son tıklama</span>
+        <span className="coordinate-value" data-testid="last-click">{lastClick ? formatBoth(lastClick) : '—'}</span>
       </div>
     </footer>
   );

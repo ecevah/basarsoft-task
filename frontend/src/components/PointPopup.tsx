@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ActionIcon, Badge, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { ActionIcon, Button, CloseButton, Group, Paper, Text } from '@mantine/core';
+import { IconChevronLeft, IconChevronRight, IconPencil, IconTrash } from '@tabler/icons-react';
 import Overlay from 'ol/Overlay';
 import { confirm } from './confirm';
 import { useMap } from '../map/useMap';
 import { format3857, format4326, formatDateTime } from '../map/format';
-import { CATEGORY_COLORS } from '../map/styles';
+import { CATEGORY_COLORS, CATEGORY_LETTERS } from '../map/styles';
 import { CATEGORY_LABELS, type PointDto } from '../types';
 
 interface PointPopupProps {
@@ -31,7 +32,7 @@ export function PointPopup({ point, group, onPage, onClose, onEdit, onDelete }: 
       new Overlay({
         element: document.createElement('div'),
         positioning: 'bottom-center',
-        offset: [0, -14],
+        offset: [0, -22], // room for the point symbol and the card's tail
         autoPan: { animation: { duration: 250 }, margin: 40 },
         stopEvent: true, // clicks inside the popup do not reach the map
       }),
@@ -61,38 +62,48 @@ export function PointPopup({ point, group, onPage, onClose, onEdit, onDelete }: 
     });
 
   return createPortal(
-    <Paper shadow="md" radius="md" p="sm" withBorder className="point-popup" role="dialog" aria-label={point.name}>
-      <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
-        <div>
-          <Text fw={600} lh={1.3}>{point.name}</Text>
-          <Group gap={6} mt={4}>
-            <Badge variant="light" color="gray" radius="sm">{point.code}</Badge>
-            <Badge color={CATEGORY_COLORS[point.category]} radius="sm">{CATEGORY_LABELS[point.category]}</Badge>
-          </Group>
+    <Paper shadow="lg" radius="lg" className="point-popup" role="dialog" aria-label={point.name}>
+      <div className="popup-head">
+        {/* Same symbol as on the map and in the legend. */}
+        <span className="category-symbol category-symbol-lg" style={{ background: CATEGORY_COLORS[point.category] }} aria-hidden>
+          {CATEGORY_LETTERS[point.category]}
+        </span>
+        <div className="popup-title">
+          <Text fw={700} lh={1.3}>{point.name}</Text>
+          <Text size="xs" c="dimmed">
+            <span className="popup-code">{point.code}</span> · {CATEGORY_LABELS[point.category]}
+          </Text>
         </div>
-        <ActionIcon variant="subtle" color="gray" onClick={onClose} aria-label="Kapat">✕</ActionIcon>
-      </Group>
+        <CloseButton size="sm" onClick={onClose} aria-label="Kapat" />
+      </div>
 
-      <Stack gap={2} mt="xs">
-        {point.description && <Text size="sm">{point.description}</Text>}
-        <Text size="xs" ff="monospace">4326 · {format4326(point.lon, point.lat)}</Text>
-        <Text size="xs" ff="monospace">3857 · {format3857(point.x3857, point.y3857)}</Text>
-        <Text size="xs" c="dimmed">
-          Oluşturulma: {formatDateTime(point.createdAt)}
-          {point.updatedAt && ` · Güncelleme: ${formatDateTime(point.updatedAt)}`}
-        </Text>
-      </Stack>
+      {point.description && <Text size="sm" mt="xs">{point.description}</Text>}
+
+      <dl className="popup-coords">
+        <dt>EPSG:4326</dt>
+        <dd>{format4326(point.lon, point.lat)}</dd>
+        <dt>EPSG:3857</dt>
+        <dd>{format3857(point.x3857, point.y3857)}</dd>
+      </dl>
+      <Text size="xs" c="dimmed">
+        Oluşturulma: {formatDateTime(point.createdAt)}
+        {point.updatedAt && ` · Güncelleme: ${formatDateTime(point.updatedAt)}`}
+      </Text>
 
       <Group justify="flex-end" gap="xs" mt="sm">
         {group && (
           <Group gap={4} mr="auto" wrap="nowrap">
-            <ActionIcon size="sm" variant="default" disabled={group.index === 0} onClick={() => onPage(group.index - 1)} aria-label="Önceki nokta">‹</ActionIcon>
+            <ActionIcon size="sm" variant="default" disabled={group.index === 0} onClick={() => onPage(group.index - 1)} aria-label="Önceki nokta">
+              <IconChevronLeft size={14} />
+            </ActionIcon>
             <Text size="xs" c="dimmed">{group.index + 1} / {group.total} aynı konumda</Text>
-            <ActionIcon size="sm" variant="default" disabled={group.index === group.total - 1} onClick={() => onPage(group.index + 1)} aria-label="Sonraki nokta">›</ActionIcon>
+            <ActionIcon size="sm" variant="default" disabled={group.index === group.total - 1} onClick={() => onPage(group.index + 1)} aria-label="Sonraki nokta">
+              <IconChevronRight size={14} />
+            </ActionIcon>
           </Group>
         )}
-        <Button size="xs" variant="default" onClick={() => onEdit(point)}>Düzenle</Button>
-        <Button size="xs" color="red" variant="light" onClick={confirmDelete}>Sil</Button>
+        <Button size="xs" variant="default" leftSection={<IconPencil size={14} />} onClick={() => onEdit(point)}>Düzenle</Button>
+        <Button size="xs" color="red" variant="light" leftSection={<IconTrash size={14} />} onClick={confirmDelete}>Sil</Button>
       </Group>
     </Paper>,
     overlay.getElement()!,

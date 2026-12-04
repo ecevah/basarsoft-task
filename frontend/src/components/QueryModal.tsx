@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Group, Loader, Modal, Pagination, Select, SimpleGrid, Skeleton, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
+import { IconChevronDown, IconChevronUp, IconDownload, IconSelector } from '@tabler/icons-react';
 import { pointsApi, type PointQuery } from '../api/points';
 import { ApiError, NETWORK_ERROR_MESSAGE } from '../api/client';
 import { formatDateTime } from '../map/format';
@@ -94,8 +95,15 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
   const header = (field: SortField | null, label: string) => (
     <Table.Th>
       {field ? (
-        <UnstyledButton onClick={() => toggleSort(field)} fw={600} fz="sm" aria-label={`${label} sütununa göre sırala`}>
-          {label} {sort.field === field ? (sort.dir === 'asc' ? '▲' : '▼') : <Text span c="dimmed" fz="xs">↕</Text>}
+        <UnstyledButton onClick={() => toggleSort(field)} className="sort-button" aria-label={`${label} sütununa göre sırala`}>
+          {label}
+          {sort.field !== field ? (
+            <IconSelector size={14} className="sort-idle" />
+          ) : sort.dir === 'asc' ? (
+            <IconChevronUp size={14} />
+          ) : (
+            <IconChevronDown size={14} />
+          )}
         </UnstyledButton>
       ) : (
         label
@@ -144,7 +152,7 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
       )}
 
       <Table.ScrollContainer minWidth={640} mah={isMobile ? 'calc(100dvh - 420px)' : 420}>
-        <Table striped highlightOnHover stickyHeader>
+        <Table highlightOnHover stickyHeader verticalSpacing="xs" className="query-table">
           <Table.Thead>
             <Table.Tr>
               {header('name', 'Ad')}
@@ -212,10 +220,10 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
         <Pagination size="sm" total={totalPages} value={page} onChange={setPage} />
         <Group gap="xs">
           {/* Plain links: the browser downloads the file the server names (Content-Disposition). */}
-          <Button component="a" href={pointsApi.exportUrl(query, 'geojson')} size="xs" variant="default">
+          <Button component="a" href={pointsApi.exportUrl(query, 'geojson')} size="xs" variant="default" leftSection={<IconDownload size={14} />}>
             GeoJSON indir
           </Button>
-          <Button component="a" href={pointsApi.exportUrl(query, 'csv')} size="xs" variant="default">
+          <Button component="a" href={pointsApi.exportUrl(query, 'csv')} size="xs" variant="default" leftSection={<IconDownload size={14} />}>
             CSV indir
           </Button>
         </Group>

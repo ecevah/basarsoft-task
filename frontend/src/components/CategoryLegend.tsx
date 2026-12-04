@@ -1,4 +1,4 @@
-import { Paper, Stack, Text } from '@mantine/core';
+import { Paper, Text } from '@mantine/core';
 import { useLayerVisible } from '../map/useLayerVisible';
 import { useMap } from '../map/useMap';
 import { CATEGORY_COLORS, CATEGORY_LETTERS } from '../map/styles';
@@ -11,17 +11,15 @@ export function CategoryLegend() {
   if (!visible) return null;
 
   return (
-    <Paper className="category-legend" shadow="xs" radius="md" px="xs" py={6} withBorder aria-label="Kategori lejantı">
-      <Stack gap={4}>
-        {CATEGORIES.map((c) => (
-          <div key={c} className="legend-row">
-            <span className="legend-symbol" style={{ background: CATEGORY_COLORS[c] }} aria-hidden>
-              {CATEGORY_LETTERS[c]}
-            </span>
-            <Text size="xs">{CATEGORY_LABELS[c]}</Text>
-          </div>
-        ))}
-      </Stack>
+    <Paper className="category-legend" shadow="md" radius="lg" aria-label="Kategori lejantı">
+      {CATEGORIES.map((c) => (
+        <div key={c} className="legend-row">
+          <span className="category-symbol" style={{ background: CATEGORY_COLORS[c] }} aria-hidden>
+            {CATEGORY_LETTERS[c]}
+          </span>
+          <Text size="xs" fw={500}>{CATEGORY_LABELS[c]}</Text>
+        </div>
+      ))}
     </Paper>
   );
 }

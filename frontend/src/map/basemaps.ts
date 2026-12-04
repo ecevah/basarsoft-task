@@ -55,6 +55,18 @@ const SOURCES: Record<Exclude<BasemapKey, 'none'>, () => TileSource> = {
     }),
 };
 
+/**
+ * Preview for the switcher: one real tile of each basemap, z6/x37/y24 (central Anatolia, Ankara–Kayseri), loaded
+ * from the same server as the map, so it shows exactly how that basemap looks. Esri orders the path {z}/{y}/{x}.
+ * Tiles are not copied into the repo: their licences cover display, not redistribution.
+ */
+export const BASEMAP_THUMBNAILS: Record<Exclude<BasemapKey, 'none'>, string> = {
+  osm: 'https://tile.openstreetmap.org/6/37/24.png',
+  esri: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/6/24/37',
+  hot: 'https://a.tile.openstreetmap.fr/hot/6/37/24.png',
+  topo: 'https://a.tile.opentopomap.org/6/37/24.png',
+};
+
 const STORAGE_KEY = 'points-app.basemap';
 
 function isBasemapKey(value: unknown): value is BasemapKey {

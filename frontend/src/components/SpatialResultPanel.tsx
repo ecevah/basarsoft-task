@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { IconDownload } from '@tabler/icons-react';
 import { Badge, Button, CloseButton, Group, Loader, Paper, ScrollArea, Stack, Text } from '@mantine/core';
-import { CATEGORY_COLORS } from '../map/styles';
+import { CATEGORY_COLORS, CATEGORY_LETTERS } from '../map/styles';
 import { CATEGORY_LABELS, type SpatialItem } from '../types';
 import { useIsMobile } from '../useIsMobile';
 
@@ -39,17 +40,15 @@ export function SpatialResultPanel({ result, onGoTo, onClear, onExport }: Spatia
   }
 
   return (
-    <Paper className="spatial-panel" shadow="md" radius="md" p="sm" withBorder>
-      <Group justify="space-between" wrap="nowrap" mb="xs">
+    <Paper className="spatial-panel" shadow="lg" radius="lg" p="sm">
+      <Group justify="space-between" align="flex-start" wrap="nowrap" mb="xs">
         <div>
-          <Text fw={700} size="sm">
-            {items ? `${items.length} nokta bulundu` : 'Sorgulanıyor…'}
-          </Text>
-          <Text size="xs" c="dimmed">
+          <Badge variant="light" size="sm" mb={4}>
             {title}
-          </Text>
+          </Badge>
+          <Text fw={700}>{items ? `${items.length} nokta bulundu` : 'Sorgulanıyor…'}</Text>
         </div>
-        <CloseButton onClick={onClear} aria-label="Sonuçları kapat" />
+        <CloseButton size="sm" onClick={onClear} aria-label="Sonuçları kapat" />
       </Group>
 
       {!items && <Loader size="sm" />}
@@ -60,39 +59,33 @@ export function SpatialResultPanel({ result, onGoTo, onClear, onExport }: Spatia
       )}
       {items && items.length > 0 && (
         <ScrollArea.Autosize mah={isMobile ? 'calc(50dvh - 140px)' : 360} type="auto">
-          <Stack gap={6}>
+          <Stack gap={2}>
             {items.map((item) => (
-              <Group key={item.id} justify="space-between" wrap="nowrap" gap="xs" className="spatial-item">
-                <div style={{ minWidth: 0 }}>
+              <div key={item.id} className="spatial-item">
+                <span className="category-symbol" style={{ background: CATEGORY_COLORS[item.category] }} aria-hidden>
+                  {CATEGORY_LETTERS[item.category]}
+                </span>
+                <div className="spatial-item-text">
                   <Text size="sm" fw={600} truncate>
                     {item.name}
                   </Text>
-                  <Group gap={6}>
-                    <Text size="xs" c="dimmed">
-                      {item.code}
-                    </Text>
-                    <Badge size="xs" variant="light" color={CATEGORY_COLORS[item.category]}>
-                      {CATEGORY_LABELS[item.category]}
-                    </Badge>
-                    {item.distanceMeters !== undefined && (
-                      <Text size="xs" c="dimmed">
-                        {formatDistance(item.distanceMeters)}
-                      </Text>
-                    )}
-                  </Group>
+                  <Text size="xs" c="dimmed" truncate>
+                    {item.code} · {CATEGORY_LABELS[item.category]}
+                    {item.distanceMeters !== undefined && ` · ${formatDistance(item.distanceMeters)}`}
+                  </Text>
                 </div>
                 <Button size="compact-xs" variant="light" onClick={() => onGoTo(item)}>
                   Git
                 </Button>
-              </Group>
+              </div>
             ))}
           </Stack>
         </ScrollArea.Autosize>
       )}
 
-      <Group justify="flex-end" mt="sm">
+      <Group justify="flex-end" gap="xs" mt="sm">
         {items && items.length > 0 && (
-          <Button size="xs" variant="light" loading={exporting} onClick={() => void handleExport(items)}>
+          <Button size="xs" variant="light" leftSection={<IconDownload size={14} />} loading={exporting} onClick={() => void handleExport(items)}>
             GeoJSON indir
           </Button>
         )}

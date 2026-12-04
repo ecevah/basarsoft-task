@@ -1,8 +1,8 @@
-import { Button, Group, Menu, Text, Title } from '@mantine/core';
+import { Button, Menu, Text, Title } from '@mantine/core';
 import {
   IconCircleDashed,
   IconDownload,
-  IconMap2,
+  IconMapPinFilled,
   IconMapPinPlus,
   IconPolygon,
   IconRuler2,
@@ -11,7 +11,6 @@ import {
 } from '@tabler/icons-react';
 import { pointsApi } from '../api/points';
 import type { Tool } from '../tools/useActiveTool';
-import { LayerPanel } from './LayerPanel';
 import { ICON, toolbarButton } from './toolbarButton';
 import { BUFFER_RADII, type BufferRadius } from '../types';
 
@@ -24,7 +23,11 @@ interface ToolbarProps {
   onBuffer: (radius: BufferRadius) => void;
 }
 
-/** Button labels match the assignment text exactly ("Add Point", "Query Points"); the rest of the UI is Turkish. */
+/**
+ * Header card above the map. Button labels match the assignment text exactly ("Add Point", "Query Points"); the rest
+ * of the UI is Turkish. Tools are grouped: data, spatial selection, measuring; export sits at the far end.
+ * "Katmanlar" (Layers) is a map control, in the map's bottom-right corner (LayerPanel).
+ */
 export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: ToolbarProps) {
   const measuring = tool === 'measureLength' || tool === 'measureArea';
   const bufferLabel = tool === 'buffer' ? `Buffer ${bufferRadius} m` : 'Buffer';
@@ -32,8 +35,10 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
 
   return (
     <header className="toolbar">
-      <Group gap="xs" wrap="nowrap" className="toolbar-brand">
-        <IconMap2 size={24} stroke={1.8} color="var(--mantine-primary-color-filled)" aria-hidden />
+      <div className="toolbar-brand">
+        <span className="toolbar-logo" aria-hidden>
+          <IconMapPinFilled size={20} />
+        </span>
         <div>
           <Title order={4} className="toolbar-title">
             Nokta Yönetimi
@@ -42,10 +47,11 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
             CBS Web Harita
           </Text>
         </div>
-      </Group>
-      <Group gap={6} wrap="wrap" className="toolbar-tools">
+      </div>
+      <div className="toolbar-tools">
         <Button {...toolbarButton(<IconMapPinPlus {...ICON} />, 'Add Point', tool === 'addPoint')} onClick={() => onToggle('addPoint')} />
         <Button {...toolbarButton(<IconTable {...ICON} />, 'Query Points')} onClick={onQuery} />
+        <span className="toolbar-divider" aria-hidden />
         <Menu position="bottom-start" withinPortal>
           <Menu.Target>
             <Button {...toolbarButton(<IconCircleDashed {...ICON} />, bufferLabel, tool === 'buffer', true)} />
@@ -60,6 +66,7 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
         </Menu>
         <Button {...toolbarButton(<IconSquareDashed {...ICON} />, 'Rectangle', tool === 'rectangle')} onClick={() => onToggle('rectangle')} />
         <Button {...toolbarButton(<IconPolygon {...ICON} />, 'Polygon', tool === 'polygon')} onClick={() => onToggle('polygon')} />
+        <span className="toolbar-divider" aria-hidden />
         <Menu position="bottom-start" withinPortal>
           <Menu.Target>
             <Button {...toolbarButton(<IconRuler2 {...ICON} />, measureLabel, measuring, true)} />
@@ -73,7 +80,8 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
-        <Menu position="bottom-start" withinPortal>
+        <span className="toolbar-spacer" aria-hidden />
+        <Menu position="bottom-end" withinPortal>
           <Menu.Target>
             <Button {...toolbarButton(<IconDownload {...ICON} />, 'Export', undefined, true)} />
           </Menu.Target>
@@ -88,8 +96,7 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
-        <LayerPanel />
-      </Group>
+      </div>
     </header>
   );
 }

@@ -1,3 +1,29 @@
+/*
+ * Look: a cool grey shell with white rounded cards. The header card (toolbar) sits above the map card, so the
+ * page is still "toolbar on top, map below"; everything that belongs to the map floats inside the map card.
+ * Colours match theme.ts (INK, MUTED) and Mantine's blue.8.
+ */
+:root {
+  --app-bg: #eef2f7;
+  --app-surface: #fff;
+  --app-chip: #f1f5f9; /* idle toolbar buttons, inset blocks */
+  --app-chip-hover: #e3e9f1;
+  --app-ink: #0f1b2d;
+  --app-muted: #5b6b82;
+  --app-line: rgba(15, 27, 45, 0.08);
+  --app-radius-card: 16px;
+  --app-radius-map: 20px;
+  --app-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* OpenLayers controls (zoom, attribution, scale line) take their colours from these. */
+  --ol-background-color: var(--app-surface);
+  --ol-accent-background-color: var(--app-chip);
+  --ol-subtle-background-color: transparent;
+  --ol-partial-background-color: rgba(255, 255, 255, 0.92);
+  --ol-foreground-color: var(--app-ink);
+  --ol-subtle-foreground-color: var(--app-muted);
+}
+
 html,
 body,
 #root {
@@ -5,53 +31,206 @@ body,
   margin: 0;
 }
 
+body {
+  background: var(--app-bg);
+}
+
 .app {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  box-sizing: border-box;
   height: 100%;
+  padding: 12px 12px 8px;
 }
+
+/* ---------- Header card ---------- */
 
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--mantine-color-gray-3);
-  background: var(--mantine-color-white);
+  gap: 8px 20px;
+  padding: 10px 12px;
+  border-radius: var(--app-radius-card);
+  background: var(--app-surface);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.toolbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Same motif as the favicon: white pin on a blue rounded square. */
+.toolbar-logo {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--mantine-primary-color-filled);
+  color: #fff;
+  box-shadow: 0 6px 14px -4px rgba(25, 113, 194, 0.55);
 }
 
 .toolbar-title {
   white-space: nowrap;
-  line-height: 1.1;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .toolbar-subtitle {
   line-height: 1.2;
 }
 
-/* Narrow screens: icon-only buttons (the label stays as aria-label), so the whole toolbar fits in one row at 375 px. */
-@media (max-width: 48em) {
+.toolbar-tools {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--app-line);
+}
+
+/* Pushes Export to the far end of the card. */
+.toolbar-spacer {
+  flex: 1;
+}
+
+/* Idle: soft grey chip. Active tool (aria-pressed): Mantine's filled blue, plus a glow so it stands out. */
+.toolbar-button {
+  --button-padding-x: 14px;
+  height: 38px;
+  border-color: transparent;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.toolbar-button:not([aria-pressed='true']) {
+  background: var(--app-chip);
+  color: var(--app-ink);
+}
+
+.toolbar-button:not([aria-pressed='true']):hover,
+.toolbar-button[aria-expanded='true']:not([aria-pressed='true']) {
+  background: var(--app-chip-hover);
+}
+
+.toolbar-button[aria-pressed='true'] {
+  box-shadow: 0 6px 14px -4px rgba(25, 113, 194, 0.55);
+}
+
+.toolbar-chevron {
+  opacity: 0.6;
+}
+
+/*
+ * The toolbar stays on one row at every width, in three steps:
+ * - up to 84em (1344 px): no subtitle or dividers, tighter spacing, Export shrinks to an icon;
+ * - up to 67em (1072 px): every button is icon-only (the label stays as aria-label and as the hover title);
+ * - up to 48em (768 px): see the narrow-screen block below.
+ * The widths leave room for the longest active label ("Measure: uzunluk").
+ */
+@media (max-width: 84em) {
   .toolbar {
-    gap: 6px;
-    padding: 6px 8px;
+    gap: 8px 12px;
   }
+  .toolbar-tools {
+    gap: 4px;
+  }
+  .toolbar-divider,
   .toolbar-subtitle,
-  .toolbar-label,
-  .toolbar-button .mantine-Button-section[data-position='right'] {
+  .toolbar-spacer ~ .toolbar-button .toolbar-label {
     display: none;
   }
   .toolbar-button {
-    --button-padding-x: 8px;
+    --button-padding-x: 10px;
+    font-size: 13px;
+  }
+  .toolbar-button .mantine-Button-section[data-position='left'] {
+    margin-inline-end: 6px;
+  }
+  .toolbar-button .mantine-Button-section[data-position='right'] {
+    margin-inline-start: 4px;
+  }
+  .toolbar-spacer ~ .toolbar-button .mantine-Button-section[data-position='left'] {
+    margin-inline-end: 0;
+  }
+}
+
+@media (max-width: 67em) {
+  .toolbar-label {
+    display: none;
   }
   .toolbar-button .mantine-Button-section[data-position='left'] {
     margin-inline-end: 0;
   }
 }
 
+/*
+ * Narrow screens: one row with the logo and eight icon-only buttons of equal width (fits 375 px). Labels stay as
+ * aria-label; the title stays in the page for screen readers but is clipped, to leave the height to the map.
+ */
+@media (max-width: 48em) {
+  .app {
+    gap: 6px;
+    padding: 6px 6px 4px;
+  }
+  .toolbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 14px;
+  }
+  .toolbar-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .toolbar-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .toolbar-spacer,
+  .toolbar-button .mantine-Button-section[data-position='right'] {
+    display: none;
+  }
+  .toolbar-tools {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .toolbar-button {
+    --button-padding-x: 0;
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+  }
+}
+
+/* ---------- Map card ---------- */
+
 .map-area {
   position: relative;
   min-height: 0;
+  overflow: hidden;
+  border-radius: var(--app-radius-map);
+  background: #dfe6ee; /* shown while tiles load and with "Altlık yok" */
+  box-shadow:
+    0 0 0 1px var(--app-line),
+    var(--mantine-shadow-sm);
 }
 
 .map {
@@ -63,35 +242,171 @@ body,
   cursor: crosshair;
 }
 
-.coordinate-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  padding: 6px 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-  border-top: 1px solid var(--mantine-color-gray-3);
-  background: var(--mantine-color-gray-0);
-}
-
-.coordinate-label {
-  font-family: system-ui, sans-serif;
-  font-weight: 600;
-}
-
-.mouse-position {
-  display: inline;
-}
-
 .cursor-pointer {
   cursor: pointer;
 }
 
+/* OpenLayers controls, dressed as the same white cards. */
+.map .ol-control {
+  padding: 0;
+  background: none;
+}
+
+.map .ol-zoom {
+  top: 12px;
+  left: 12px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--app-surface);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.map .ol-zoom button {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  border-radius: 0;
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.map .ol-zoom .ol-zoom-in {
+  border-bottom: 1px solid var(--app-line);
+}
+
+.map .ol-zoom button:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.map .ol-attribution {
+  right: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  border-radius: 12px; /* long credits wrap on narrow screens */
+  background: var(--ol-partial-background-color);
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+.map .ol-attribution ul {
+  padding: 3px 10px;
+  font-size: 11px;
+  color: var(--app-ink);
+  text-shadow: none;
+}
+
+.map .ol-attribution button {
+  width: 22px;
+  height: 22px;
+  margin: 2px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.map .ol-scale-line {
+  left: 12px;
+  bottom: 10px;
+  padding: 4px 8px 5px;
+  border-radius: 8px;
+  background: var(--ol-partial-background-color);
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+.map .ol-scale-line-inner {
+  border: 1.5px solid var(--app-ink);
+  border-top: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+/* ---------- Category symbol: white-ringed circle with the category letter, as categoryStyle draws it on the map ---------- */
+
+.category-symbol {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.14);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.category-symbol-lg {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+
+/* ---------- Point popup: a card with a tail that points at the symbol ---------- */
+
 .point-popup {
-  min-width: min(260px, calc(100vw - 32px));
-  max-width: min(320px, calc(100vw - 32px));
+  position: relative;
+  min-width: min(270px, calc(100vw - 32px));
+  max-width: min(330px, calc(100vw - 32px));
+  padding: 14px;
   overflow-wrap: anywhere;
 }
+
+.point-popup::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 0 0 4px;
+  background: var(--app-surface);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.popup-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.popup-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.popup-code {
+  font-family: var(--app-mono);
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+/* Both coordinate systems in an inset block: label column, monospace value column. */
+.popup-coords {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 10px 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--app-chip);
+  font-size: 12px;
+}
+
+.popup-coords dt {
+  font-weight: 600;
+  color: var(--app-muted);
+}
+
+.popup-coords dd {
+  margin: 0;
+  font-family: var(--app-mono);
+}
+
+/* ---------- Spatial result panel ---------- */
 
 .spatial-panel {
   position: absolute;
@@ -103,46 +418,232 @@ body,
   overflow: hidden;
 }
 
+.spatial-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+}
+
+.spatial-item:hover {
+  background: var(--app-chip);
+}
+
+.spatial-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Tool hint: dark pill, readable on every basemap ---------- */
+
 .tool-hint {
   position: absolute;
-  bottom: 36px; /* above the scale line and attribution, clear of the result panel */
+  bottom: 44px; /* above the scale line and attribution, clear of the result panel */
   left: 50%;
   transform: translateX(-50%);
   z-index: 2;
-  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14); /* edge against dark imagery */
+  background: rgba(15, 27, 45, 0.92);
+  box-shadow: var(--mantine-shadow-md);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
+  pointer-events: none;
 }
+
+.tool-hint-shortcut {
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* ---------- Legend ---------- */
 
 .category-legend {
   position: absolute;
-  left: 8px;
-  bottom: 36px; /* above the scale line */
+  left: 12px;
+  bottom: 48px; /* above the scale line */
   z-index: 1;
+  display: grid;
+  gap: 6px;
+  padding: 10px 14px 10px 10px;
   pointer-events: none;
 }
 
 .legend-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-/* Same symbol as categoryStyle on the map: white-ringed circle with the category letter. */
-.legend-symbol {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* ---------- Coordinate bar: a quiet status line under the map card ---------- */
+
+.coordinate-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--app-ink);
+}
+
+.coordinate-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.coordinate-label {
+  flex: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+.coordinate-value {
+  font-family: var(--app-mono);
+}
+
+.mouse-position {
+  display: inline;
+}
+
+/* ---------- Layers control: bottom-right map corner, above the attribution ---------- */
+
+/* Same white card as the zoom buttons (top left), so the map's own controls read as one set. */
+.layers-trigger {
+  position: absolute;
+  right: 12px;
+  bottom: 44px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-ink);
+  box-shadow: var(--mantine-shadow-md);
+  transition: background-color 120ms ease;
+}
+
+.layers-trigger:hover,
+.layers-trigger[aria-expanded='true'] {
+  background: var(--app-chip);
+}
+
+.layers-trigger:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.basemap-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 56px);
+  gap: 8px;
+}
+
+.basemap-option {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--app-line);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.basemap-option:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 1px var(--app-line),
+    var(--mantine-shadow-md);
+}
+
+.basemap-option[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--app-surface),
+    0 0 0 4px var(--mantine-primary-color-filled);
+}
+
+.basemap-option:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 3px;
+}
+
+.basemap-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #dfe6ee; /* while the tile loads */
+}
+
+.basemap-thumb-none {
+  display: grid;
+  place-items: center;
+  color: var(--app-muted);
+  background: repeating-linear-gradient(45deg, #eef2f7 0 6px, #e3e9f1 6px 12px);
+}
+
+.basemap-check {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
   width: 18px;
   height: 18px;
+  border: 2px solid var(--app-surface);
   border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+  background: var(--mantine-primary-color-filled);
   color: #fff;
-  font-size: 10px;
-  font-weight: 700;
 }
 
-/* Narrow screens (Mantine sm, 48em): the result panel becomes a bottom sheet, the tool hint moves to the top. */
+/* ---------- Section label inside panels ("Katmanlar", "Altlık"), same voice as the coordinate bar labels ---------- */
+
+.panel-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+/* ---------- Query table ---------- */
+
+.query-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.sort-idle {
+  color: var(--app-muted);
+  opacity: 0.6;
+}
+
+/* ---------- Narrow screens (Mantine sm, 48em): the result panel becomes a bottom sheet, the tool hint moves to the top ---------- */
+
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
@@ -153,6 +654,9 @@ body,
 }
 
 @media (max-width: 48em) {
+  .map-area {
+    border-radius: 14px;
+  }
   .spatial-panel {
     top: auto;
     left: 0;
@@ -167,20 +671,33 @@ body,
   .tool-hint {
     top: 8px;
     bottom: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 10px;
     width: max-content;
-    max-width: calc(100% - 96px);
+    max-width: calc(100% - 112px);
+    border-radius: 16px;
+    font-size: 12px;
     white-space: normal;
     text-align: center;
   }
   .coordinate-bar {
     font-size: 11px;
     gap: 2px 12px;
-    padding: 4px 8px;
+    padding: 0 4px;
+  }
+  .coordinate-label {
+    font-size: 10px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spatial-panel {
     animation: none;
+  }
+  .toolbar-button,
+  .layers-trigger,
+  .basemap-option {
+    transition: none;
   }
 }

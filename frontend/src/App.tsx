@@ -10,6 +10,7 @@ import { pointsApi } from './api/points';
 import { spatialApi } from './api/spatial';
 import { CategoryLegend } from './components/CategoryLegend';
 import { CoordinateBar } from './components/CoordinateBar';
+import { LayerPanel } from './components/LayerPanel';
 import { notifyError } from './components/notifyError';
 import { saveFile } from './components/saveFile';
 import { PointFormModal, type PointFormTarget } from './components/PointFormModal';
@@ -277,6 +278,7 @@ export default function App() {
           onDelete={handleDelete}
         />
         <CategoryLegend />
+        <LayerPanel />
         <ToolHint tool={tool} bufferRadius={bufferRadius} />
         {spatial && <SpatialResultPanel result={spatial} onGoTo={flyTo} onClear={clearSpatial} onExport={exportSpatial} />}
       </MapView>
