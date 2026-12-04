@@ -8,6 +8,7 @@ import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 import './app.css';
 import App from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { MapProvider } from './map/MapContext';
 
 createRoot(document.getElementById('root')!).render(
@@ -15,9 +16,11 @@ createRoot(document.getElementById('root')!).render(
     <MantineProvider>
       <ModalsProvider>
         <Notifications position="top-right" />
-        <MapProvider>
-          <App />
-        </MapProvider>
+        <ErrorBoundary>
+          <MapProvider>
+            <App />
+          </MapProvider>
+        </ErrorBoundary>
       </ModalsProvider>
     </MantineProvider>
   </StrictMode>,
