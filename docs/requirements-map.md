@@ -27,7 +27,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 
 | Alt madde | Endpoint | Backend dosyası | Frontend | Test | Durum |
 |---|---|---|---|---|---|
-| "Add Point" → haritaya tıklayarak ekleme | `POST /api/points` | `Api/Controllers/PointsController.cs` (`Create`) | `web/tools/useAddPointTool.ts` | `PointsApiTests.Create_returns_201_with_both_coordinate_systems` | ✅ |
+| "Add Point" ("Nokta ekle") → haritaya tıklayarak ekleme | `POST /api/points` | `Api/Controllers/PointsController.cs` (`Create`) | `web/tools/useAddPointTool.ts` | `PointsApiTests.Create_returns_201_with_both_coordinate_systems` | ✅ |
 | Modal: Ad, Numara/Kod, Açıklama, Kategori | `POST /api/points`, `GET /api/meta/categories` | `App/Points/Dtos.cs` (`PointRequest`), `Api/Controllers/MetaController.cs` | `web/components/PointFormModal.tsx` | `Unit/PointRequestValidatorTests.*` | ✅ |
 | Kayıtta: id, ad, numara, açıklama, kategori | — | `App/Domain/MapPoint.cs`, `Infra/Persistence/AppDbContext.cs`, migration `InitialCreate` | — | `PointsApiTests.Create_returns_201_with_both_coordinate_systems` | ✅ |
 | Kayıtta: koordinat EPSG:4326 | — | `location geometry(Point,4326)`: `AppDbContext.cs` | — | `PointsApiTests.Create_returns_201_with_both_coordinate_systems` | ✅ |
@@ -40,7 +40,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 
 | Alt madde | Endpoint | Backend dosyası | Frontend | Test | Durum |
 |---|---|---|---|---|---|
-| "Query Points" → modal + tablo | `GET /api/points` | `PointsController.cs` (`List`), `PointService.cs` (`ListAsync`) | `web/components/QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
+| "Query Points" ("Noktaları sorgula") → modal + tablo | `GET /api/points` | `PointsController.cs` (`List`), `PointService.cs` (`ListAsync`) | `web/components/QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
 | Kolonlar: Ad, Numara, Kategori, Enlem, Boylam, Oluşturulma Tarihi | `GET /api/points` | `App/Points/Dtos.cs` (`PointDto`) | `QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
 | İsme göre filtreleme | `GET /api/points?name=` (LIKE, `lower(translate(…, 'İIı', 'iii'))`) | `PointRepository.cs` (`ListAsync`) | `QueryModal.tsx` (300 ms debounce) | `PointsApiTests.List_filters_sorts_and_pages_on_the_server`, `PointsApiTests.Name_search_folds_turkish_dotted_and_dotless_i` | ✅ |
 | Kategoriye göre filtreleme | `GET /api/points?category=` | `PointRepository.cs` (`ListAsync`) | `QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
@@ -91,7 +91,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 
 | Alt madde | Endpoint | Backend dosyası | Frontend | Test | Durum |
 |---|---|---|---|---|---|
-| Listelenen noktaları GeoJSON olarak dışa aktarma | `GET /api/points/export?format=geojson&<tablo filtreleri>` | `PointService.cs` (`ExportAsync`), `GeoJsonWriter.cs` | `Toolbar.tsx` (Export ▾) + `QueryModal.tsx` | `PointsApiTests.Export_geojson_has_geo_json_content_type` | ✅ |
+| Listelenen noktaları GeoJSON olarak dışa aktarma | `GET /api/points/export?format=geojson&<tablo filtreleri>` | `PointService.cs` (`ExportAsync`), `GeoJsonWriter.cs` | `Toolbar.tsx` (Dışa aktar ▾) + `QueryModal.tsx` | `PointsApiTests.Export_geojson_has_geo_json_content_type` | ✅ |
 | CSV export (isteğe bağlı) | `GET /api/points/export?format=csv` | `App/Points/PointCsvWriter.cs` (UTF-8 BOM, `;`) | `Toolbar.tsx` + `QueryModal.tsx` | `PointsApiTests.Export_csv_uses_table_filters_and_utf8_bom`, `Unit/PointCsvWriterTests.Starts_with_utf8_bom_and_uses_semicolons` | ✅ |
 | Mekânsal sonuçları GeoJSON olarak dışa aktarma | `POST /api/points/export` (`{ ids }`, en fazla 10 000) | `PointService.cs` (`ExportByIdsAsync`), `Validators.cs` (`ExportByIdsRequestValidator`), `GeoJsonWriter.cs` | `web/components/SpatialResultPanel.tsx` ("GeoJSON indir"), `web/api/client.ts` (`requestFile`) | `PointsApiTests.Export_by_ids_returns_those_points_in_order_and_rejects_empty_or_oversized_lists` | ✅ |
 | GeoJSON standarda uygun (RFC 7946) | — | `GeoJsonWriter.cs` (`[lon, lat]`, `crs` yok, `id` üst seviyede, 7 ondalık) | — | `Unit/GeoJsonWriterTests.*` | ✅ |
@@ -103,7 +103,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 | OSM base layer (+ Esri uydu, HOT, OpenTopoMap, "Altlık yok") | — | — | `web/map/basemaps.ts` (tek altlık katmanı, kaynak değişimi, `localStorage`), `web/map/layers.ts` | elle (tarayıcı): her altlıkta karolar hatasız, doğru atıf; açılışta OSM; 5 katman / 9 etkileşim sabit | ✅ |
 | Nokta katmanı | `GET /api/points/features` | `PointsController.cs` (`Features`) | `web/map/layers.ts` | `PointsApiTests.Features_returns_rfc7946_collection_limited_to_bbox` | ✅ |
 | Yardımcı katman: Türkiye il sınırları | — (statik dosya) | — | `frontend/public/data/tr-provinces.geojson` (geoBoundaries TUR ADM1, mapshaper ile sadeleştirilmiş) | elle (tarayıcı) | ✅ |
-| Katmanları açma/kapama | — | — | `web/components/LayerPanel.tsx` (katmanlar için `layer.setVisible`, altlık için radio grubu) | elle (tarayıcı) | ✅ |
+| Katmanları açma/kapama | — | — | `web/components/LayerPanel.tsx` (haritanın sağ altında "Katmanlar"; katmanlar için `layer.setVisible`, altlık için önizleme kareleri) | elle (tarayıcı) | ✅ |
 
 ### 10. Teknik Beklentiler
 
@@ -127,7 +127,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 |---|---|---|---|---|---|
 | WKT / GeoJSON import | — | — | — | — | ✖ Kapsam dışı: süre MUST maddelerine ve kanıtlanabilir PostGIS kalitesine ayrıldı. README'de belirtildi. |
 | Docker container | — | `docker-compose.yml` (`db`: `imresamu/postgis:16-3.4`, amd64 + arm64) | `api` + `web` (nginx) servisleri, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` | `docker compose up --build`, temiz volume | ✅ |
-| Ölçüm aracı (uzunluk / alan) | — (istemci tarafı) | — | `web/tools/useMeasureTool.ts` (`Draw` LineString/Polygon, `ol/sphere` `getLength`/`getArea`, etiket şeklin üstünde), `web/components/Toolbar.tsx` (Measure ▾) | elle (tarayıcı): Ankara–İstanbul 351,14 km (haversine ile aynı), 30–34°D × 38–40°K kutusu ≈ 77 390 km²; 50 araç geçişinden sonra 9 etkileşim | ✅ |
+| Ölçüm aracı (uzunluk / alan) | — (istemci tarafı) | — | `web/tools/useMeasureTool.ts` (`Draw` LineString/Polygon, `ol/sphere` `getLength`/`getArea`, etiket şeklin üstünde), `web/components/Toolbar.tsx` (Ölçüm ▾) | elle (tarayıcı): Ankara–İstanbul 351,14 km (haversine ile aynı), 30–34°D × 38–40°K kutusu ≈ 77 390 km²; 50 araç geçişinden sonra 9 etkileşim | ✅ |
 | Undo/Redo (çizim sırasında) | — | — | `web/tools/useDrawSelectTool.ts`, `web/tools/useMeasureTool.ts` (`Backspace` → `draw.removeLastPoint()`; redo yok) | elle (tarayıcı) | ✅ undo · ✖ redo |
 | Sunucu tarafında bbox filtreli sorgu | `GET /api/points/features?bbox=minLon,minLat,maxLon,maxLat` | `PointRepository.cs` (`InBboxAsync`, `location && ST_MakeEnvelope`, GIST) | `VectorSource` `bbox` strategy + `transformExtent` | `PointsApiTests.Features_returns_rfc7946_collection_limited_to_bbox` | ✅ |
 | 10.000+ kayıt performans yaklaşımı | aynı endpoint'ler | `db/seed-10k.sql`, `db/explain.sql`, `db/explain-pitfalls.sql`, GIST index'leri (`ix_points_location`, `ix_points_location_geog`), sunucu tarafı sayfalama | cluster (zoom 17'de çözülür) + stil cache + bbox strategy | Kanıt: `db/explain/explain-10k.txt`, `db/explain/index-pitfalls-10k.txt`, `db/perf/api-10k.txt`, `db/perf/browser-10k.md` (otomatik test değil) | ✅ README'de EXPLAIN ve performans tabloları |

@@ -47,14 +47,14 @@ Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler
 | # | Gereksinim | Nasıl karşılandı | Doğrulama |
 |---|---|---|---|
 | 1 | Harita açılması | Tek sayfa; üstte toolbar, altında OpenLayers 10 haritası, OSM altlığı, açılışta Türkiye görünümü; alt çubukta fare konumu 4326 ve 3857 olarak | Elle |
-| 2 | Nokta ekleme | "Add Point" → haritaya tıklama → modal (ad, kod, açıklama, kategori); kayıtta id, 4326 `location`, 3857 generated kolonlar, `created_at`; 10 m içinde nokta varsa uyarı ve onayla ekleme | Integration (ekleme, 409 → `force`), elle |
-| 3 | Listeleme / sorgulama | "Query Points" modal'ı: ad, numara, kategori, enlem, boylam, tarih kolonları; ad/kategori/numara filtresi, sıralama ve sayfalama sunucuda; satıra tıklayınca harita oraya gider ve nokta vurgulanır | Integration (filtre, sıralama, sayfalama, Türkçe arama), elle |
+| 2 | Nokta ekleme | "Nokta ekle" (Add Point) → haritaya tıklama → modal (ad, kod, açıklama, kategori); kayıtta id, 4326 `location`, 3857 generated kolonlar, `created_at`; 10 m içinde nokta varsa uyarı ve onayla ekleme | Integration (ekleme, 409 → `force`), elle |
+| 3 | Listeleme / sorgulama | "Noktaları sorgula" (Query Points) modal'ı: ad, numara, kategori, enlem, boylam, tarih kolonları; ad/kategori/numara filtresi, sıralama ve sayfalama sunucuda; satıra tıklayınca harita oraya gider ve nokta vurgulanır | Integration (filtre, sıralama, sayfalama, Türkçe arama), elle |
 | 4 | Haritada gösterim | Açılışta bbox ile tüm noktalar; kategoriye göre renk; cluster, zoom 17'de tamamen çözülür; cluster'a tıklayınca yakınlaşır | Integration (bbox GeoJSON), elle |
 | 5 | Güncelleme ve silme | Noktaya tıklayınca popup; düzenleme (konum dahil) ve onaylı silme | Integration (güncelleme 3 senaryo, silme), elle |
 | 6 | Mekânsal sorgu | A: 500/1000/5000 m jeodezik buffer, mesafeye göre sıralı liste; B: dikdörtgen; C: serbest poligon (Backspace ile son köşe geri alınır); bulunanlar listelenir ve vurgulanır | Integration (jeodezik buffer, sıralama, sınırdaki noktalar, geçersiz poligon), elle |
 | 7 | Koordinat sistemi | Tıklanan nokta 4326 ve 3857 olarak gösterilir; iki sistem de saklanır (3857 veritabanında türetilir) | Unit (`WebMercator`), integration (C# ↔ PostGIS ≤ 1 mm) |
 | 8 | Dışa aktarma | Tablodaki filtrelerle GeoJSON (RFC 7946) ve CSV; mekânsal sonuç panelinden seçili noktaların GeoJSON'u | Unit (GeoJSON/CSV yazıcı), integration (3 export testi) |
-| 9 | Katman yönetimi | OSM altlığı (ve üç alternatif + "Altlık yok"), nokta katmanı, Türkiye il sınırları (geoBoundaries); "Layers" ile açma/kapama | Elle |
+| 9 | Katman yönetimi | OSM altlığı (ve üç alternatif + "Altlık yok"), nokta katmanı, Türkiye il sınırları (geoBoundaries); haritanın sağ altındaki "Katmanlar" (Layers) ile açma/kapama | Elle |
 | 10 | Teknik beklentiler | Katmanlı backend, RFC 7807 hata yanıtları, istemci ve sunucuda aynı form kuralları, README | 93 test, `npm run build` + `npm run lint` uyarısız |
 
 Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-map.md](docs/requirements-map.md)
@@ -65,7 +65,7 @@ Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-m
 |---|---|---|
 | WKT / GeoJSON import | Yapılmadı | Süre zorunlu maddelere ve PostGIS kanıtlarına ayrıldı |
 | Docker container | Yapıldı | db + api + web (nginx), `docker compose up --build` |
-| Ölçüm aracı | Yapıldı | "Measure ▾" → Uzunluk / Alan; `ol/sphere` ile jeodezik uzunluk ve alan, etiket şeklin üstünde |
+| Ölçüm aracı | Yapıldı | "Ölçüm ▾" → Uzunluk / Alan; `ol/sphere` ile jeodezik uzunluk ve alan, etiket şeklin üstünde |
 | Undo / Redo | Undo yapıldı | Poligon ve ölçüm çiziminde Backspace son köşeyi geri alır; redo yok |
 | Sunucu tarafında bbox filtreli sorgu | Yapıldı | `GET /api/points/features?bbox=`, GIST index |
 | 10 000+ kayıt performans yaklaşımı | Yapıldı | GIST index'ler, cluster, bbox stratejisi; EXPLAIN ve ölçümler aşağıda |
@@ -108,6 +108,8 @@ Bağımlılık yönü `Api → Application ← Infrastructure`: Application, ver
 | React | 18.3.1 | Bileşen yapısı ve hook'lar; harita yaşam döngüsü effect/cleanup ile yönetiliyor. |
 | OpenLayers | 10.11.0 | Ödevin istediği kütüphane; cluster, `Draw`/`createBox`, `MousePosition`, `Overlay`, `ol/proj` dönüşümleri hazır geliyor. |
 | Mantine (core, form, hooks, modals, notifications) | 7.17.8 | Modal, tablo, form, bildirim ve onay pencereleri için hazır, erişilebilir bileşenler; ayrı bir CSS framework'üne gerek bırakmıyor. |
+| Plus Jakarta Sans (`@fontsource-variable`) | 5.3.0 | Arayüz yazı tipi. Pakete gömülü (self-hosted): font CDN'i gerekmez, Docker build'i çevrimdışı çalışır; latin-ext alt kümesi Türkçe karakterleri kapsar. |
+| Tabler Icons (`@tabler/icons-react`) | 3.55.0 | Araç çubuğu ve düğme ikonları; yalnızca kullanılan ikonlar bundle'a girer. |
 | TypeScript | 7.0.2 | API tipleri (`PointDto`, `ProblemDetails`) frontend'de derleme zamanında kontrol ediliyor. |
 | Vite | 8.4.1 | Hızlı geliştirme sunucusu ve `/api` proxy'si (CORS gerekmiyor); production build'de React/OL/Mantine ayrı chunk'lara bölünüyor. |
 | oxlint | 1.96.0 | Hızlı lint; `npm run lint`. |
@@ -187,18 +189,29 @@ sayılarının değişmediği tarayıcıda doğrulandı.
   cluster dahil) varsa merkez o noktanın koordinatı olur ve panel başlığında noktanın adı görünür; yoksa tıklanan
   yer merkez alınır.
 - **"Son tıklama" her tıklamada güncellenir:** araç aktif değilken bir noktaya ya da cluster'a tıklamak da dahil.
-- **Ölçüm aracı jeodeziktir.** "Measure ▾" → Uzunluk (çizgi) veya Alan (poligon): köşelere tıklanır, çift
+- **Ölçüm aracı jeodeziktir.** "Ölçüm ▾" → Uzunluk (çizgi) veya Alan (poligon): köşelere tıklanır, çift
   tıklayarak bitirilir; Backspace son köşeyi geri alır, Esc araçtan çıkar. Değer `ol/sphere`'in `getLength` /
   `getArea` fonksiyonlarıyla küre üzerinde hesaplanır; EPSG:3857'deki düzlemsel ölçü Türkiye'de uzunluğu ~%30,
   alanı ~%65 büyük gösterirdi (Ankara–İstanbul: 351 km yerine 462 km). Etiket çizginin son köşesinde, poligonun
   içinde durur; ölçüm bir sonrakine başlanana ya da araçtan çıkılana kadar kalır. Ölçüm sunucuya gitmez.
   `ol/sphere` küre üzerinde ölçer; PostGIS geography elipsoid kullanır, aradaki fark binde birkaç düzeyindedir
   (Ankara–İstanbul: küre 351,14 km, elipsoid `ST_Distance(geography)` 351,87 km, fark binde 2).
-- **Altlık "Layers" panelinden seçilir.** Varsayılan OpenStreetMap; ayrıca Esri uydu görüntüsü, OSM Humanitarian
-  (HOT), OpenTopoMap ve "Altlık yok". Haritada tek bir altlık katmanı vardır, seçimde yalnızca kaynağı değişir
+- **Düzen ödevdeki gibi: üstte araç çubuğu, altında harita.** Araç çubuğu ve harita ayrı birer karttır; haritaya
+  ait her şey (zoom, katmanlar, lejant, ölçek, atıf, sonuç paneli, araç ipucu) harita kartının içinde durur.
+- **Düğme adları Türkçe, ödevdeki adlar da duruyor.** "Nokta ekle", "Noktaları sorgula", "Tampon", "Dikdörtgen",
+  "Poligon", "Ölçüm", "Dışa aktar", "Katmanlar"; her düğmenin `aria-label`'ı ve üzerine gelince çıkan başlığı ödev
+  metnindeki adı da içerir, ör. "Nokta ekle (Add Point)". Araç çubuğu her genişlikte tek satırdır: ~1344 px altında
+  Dışa aktar, ~1072 px altında bütün düğmeler yalnızca ikon olur. Dolu düğmelerde beyaz metin kontrastı 5,0:1,
+  soluk metinde 5,4:1 (WCAG AA).
+- **Katmanlar ve altlık haritanın sağ altındaki "Katmanlar" düğmesinden seçilir.** Düğme zoom düğmeleriyle aynı
+  görünümdedir; açılan panelde katman kutuları ve her altlık için küçük bir önizleme karesi vardır, adı üzerine
+  gelince görünür (dokunmatik ekranda seçilinin adı altta yazar). Önizlemeler her servisin gerçek bir karosudur (z6, İç
+  Anadolu), haritayla aynı sunucudan gelir; lisansları dağıtımı kapsamadığı için repoya kopyalanmadı. Varsayılan
+  OpenStreetMap; ayrıca Esri uydu görüntüsü, OSM Humanitarian (HOT), OpenTopoMap ve "Altlık yok". Haritada tek bir altlık katmanı vardır, seçimde yalnızca kaynağı değişir
   (katman ve etkileşim sayısı sabit kalır); her kaynak bir kez oluşturulur, geri dönüşte karolar yeniden inmez.
-  Seçim tarayıcıda (`localStorage`) hatırlanır; okunamazsa (ör. Safari gizli mod) sessizce OSM açılır. Kaynaklar
-  ve lisansları: [Altlıklar](#altlıklar).
+  Seçim tarayıcıda (`localStorage`) hatırlanır; okunamazsa (ör. Safari gizli mod) sessizce OSM açılır. Atıf metni
+  her altlıkta haritanın sağ altında açık durur (`attributionsCollapsible: false`; OpenLayers OSM dışındaki
+  kaynaklarda atfı varsayılan olarak "i" düğmesinin arkasına gizler). Kaynaklar ve lisansları: [Altlıklar](#altlıklar).
 - **Vurgu statik bir halkadır.** Bulunan noktalar kırmızı bir halkayla işaretlenir; nabız (pulse) animasyonu bilinçli
   olarak eklenmedi.
 
@@ -353,6 +366,7 @@ Frontend için otomatik test yok; akışlar tarayıcıda elle doğrulandı. Tip 
   türetilmiş, mapshaper ile sadeleştirilmiş veridir. Kaynak: OpenStreetMap, © OpenStreetMap contributors, via geoBoundaries.
   Bu dosya **CC BY-SA 2.0** lisansıyla dağıtılır ve **projenin kod lisansından ayrıdır**: kod lisansı bu dosyayı
   kapsamaz, CC BY-SA 2.0 de kodu kapsamaz. Ayrıntılar ve işleme adımları: [`frontend/public/data/SOURCE.md`](frontend/public/data/SOURCE.md).
+- **Yazı tipi:** Plus Jakarta Sans, SIL Open Font License 1.1 (`@fontsource-variable/plus-jakarta-sans`).
 - **Harita altlıkları:** aşağıda; seçili altlığın atıf metni haritanın sağ altında gösterilir.
 
 ### Altlıklar
