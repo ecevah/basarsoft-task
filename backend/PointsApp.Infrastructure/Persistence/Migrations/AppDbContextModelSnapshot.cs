@@ -87,10 +87,6 @@ namespace PointsApp.Infrastructure.Persistence.Migrations
                     b.HasIndex("Category")
                         .HasDatabaseName("ix_points_category");
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("ix_points_code");
-
                     b.HasIndex("Location")
                         .HasDatabaseName("ix_points_location");
 

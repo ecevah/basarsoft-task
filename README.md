@@ -70,7 +70,7 @@ Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler
 | 7 | Koordinat sistemi | Tıklanan nokta 4326 ve 3857 olarak gösterilir; iki sistem de saklanır (3857 veritabanında türetilir) | Unit (`WebMercator`), integration (C# ↔ PostGIS ≤ 1 mm) |
 | 8 | Dışa aktarma | Tablodaki filtrelerle GeoJSON (RFC 7946) ve CSV; mekânsal sonuç panelinden seçili noktaların GeoJSON'u | Unit (GeoJSON/CSV yazıcı), integration (3 export testi) |
 | 9 | Katman yönetimi | OSM altlığı (ve üç alternatif + "Altlık yok"), nokta katmanı, Türkiye il sınırları (geoBoundaries); haritanın sağ altındaki "Katmanlar" (Layers) ile açma/kapama | Elle |
-| 10 | Teknik beklentiler | Katmanlı backend, RFC 7807 hata yanıtları, istemci ve sunucuda aynı form kuralları, README | 97 backend + 6 frontend test, `npm run build` + `npm run lint` uyarısız |
+| 10 | Teknik beklentiler | Katmanlı backend, RFC 7807 hata yanıtları, istemci ve sunucuda aynı form kuralları, README | 99 backend + 6 frontend test, `npm run build` + `npm run lint` uyarısız |
 
 Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-map.md](docs/requirements-map.md)
 
@@ -86,7 +86,7 @@ Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-m
 | 10 000+ kayıt performans yaklaşımı | Yapıldı | GIST index'ler, cluster, bbox stratejisi; EXPLAIN ve ölçümler aşağıda |
 | Basit authentication | Yapılmadı | Ödevin kapsamında değil (Bilinçli tercihler) |
 | Loglama | Yapıldı | Serilog, istek başına tek satır; 4xx Warning, 5xx Error |
-| Unit / integration test | Yapıldı | 97 backend testi (integration'lar gerçek PostGIS ile, Testcontainers) + 6 frontend testi (Vitest) |
+| Unit / integration test | Yapıldı | 99 backend testi (integration'lar gerçek PostGIS ile, Testcontainers) + 6 frontend testi (Vitest) |
 
 ## Mimari
 
@@ -249,7 +249,7 @@ Tek tablo, `points` (`\d points` çıktısıyla karşılaştırıldı):
 |---|---|---|
 | `id` | `uuid` | PRIMARY KEY (`pk_points`); uygulama üretir |
 | `name` | `varchar(100)` | NOT NULL |
-| `code` | `varchar(50)` | NOT NULL, UNIQUE (`ix_points_code`) |
+| `code` | `varchar(50)` | NOT NULL, büyük/küçük harfe duyarsız UNIQUE (`ix_points_code`, `lower(code)`) |
 | `description` | `varchar(500)` | NULL olabilir |
 | `category` | `varchar(20)` | NOT NULL; enum adı metin olarak (`Ofis`, `Depo`, `Bayi`, `Musteri`) |
 | `location` | `geometry(Point,4326)` | NOT NULL; kaynak koordinat (boylam, enlem) |
@@ -264,7 +264,7 @@ Index'ler ve hangi sorgu için oldukları:
 |---|---|---|
 | `ix_points_location` | GIST, `location` | Harita katmanının bbox sorgusu (`location && ST_MakeEnvelope(…)`) ve poligon/dikdörtgen seçimi (`ST_Covers(@polygon, location)`) |
 | `ix_points_location_geog` | GIST, `(location::geography)` ifadesi | Metre cinsinden mesafe: buffer (`ST_DWithin(location::geography, …)`) ve eklemede/güncellemede 10 m yakınlık kontrolü |
-| `ix_points_code` | B-tree, UNIQUE | Kod tekilliğini veritabanı düzeyinde garanti eder; kod çakışması kontrolü (`code = @code AND id <> @id`) bu index'ten okunur |
+| `ix_points_code` | B-tree, UNIQUE, ifade: `lower(code)` | Kod tekilliğini büyük/küçük harften bağımsız olarak veritabanı düzeyinde garanti eder ("ABC-1" varken "abc-1" eklenemez); kod çakışması kontrolü (`lower(code) = lower(@code) AND id <> @id`) bu index'ten okunur. EF ifade index'ini modelleyemediği için `CaseInsensitiveCodeIndex` migration'ında SQL ile oluşturulur |
 | `ix_points_category` | B-tree | Tablodaki kategori filtresi (`category = @category`) |
 
 `pk_points` tek kayıt okuma/güncelleme/silme ve id listesiyle export (`id = ANY(@ids)`) içindir. Ad ve kod araması
@@ -364,14 +364,14 @@ cd backend && dotnet test
 ```
 
 **Integration testler için Docker çalışıyor olmalıdır.** Testcontainers her çalıştırmada geçici bir PostGIS
-container'ı açar. Docker yoksa 33 integration test başarısız sayılmaz, gerekçesiyle birlikte *skipped* olarak
-raporlanır; yalnızca 64 unit test koşar. 97 testin tamamı için önce Docker'ı başlatın.
+container'ı açar. Docker yoksa 35 integration test başarısız sayılmaz, gerekçesiyle birlikte *skipped* olarak
+raporlanır; yalnızca 64 unit test koşar. 99 testin tamamı için önce Docker'ı başlatın.
 
 
 - **Unit:** `WebMercator` dönüşümü (Ankara referans değeri PostGIS'ten alındı); validasyon kuralları (alan
   sınırları, kod biçimi, sıralama whitelist'i, sayfalama, buffer yarıçapı, poligon kapalılığı/geçerliliği/köşe
   sayısı); GeoJSON yazıcı (`crs` yok, `[boylam, enlem]` ve 7 ondalık, `id` üst seviyede); CSV yazıcı (BOM, `;`).
-- **Integration (gerçek PostGIS):** ekleme ve iki koordinat sistemi, yakın nokta 409 → `force` 201, kod çakışması,
+- **Integration (gerçek PostGIS):** ekleme ve iki koordinat sistemi, yakın nokta 409 → `force` 201, kod çakışması (büyük/küçük harf duyarsız, `lower(code)` index'i doğrudan SQL ile de),
   alan hataları, 404 ProblemDetails, güncellemede kendini hariç tutma (aynı kod/konum 200, başkasının kodu 409,
   başkasına yakın konum 409 → `force` 200 ve 3857'nin değişmesi), silme, liste filtre/sıralama/sayfalama, Türkçe İ/ı araması, bbox
   GeoJSON, CSV/GeoJSON export, id listesiyle export (sıra, boş liste ve 10 000 sınırı), buffer'ın jeodezik olması (450 m var, 550 m yok) ve mesafe sırası, desteklenmeyen

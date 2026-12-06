@@ -75,7 +75,8 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
     public Task<bool> CodeExistsAsync(string code, Guid? excludeId, CancellationToken ct)
     {
         var exclude = excludeId ?? Guid.Empty;
-        return db.Points.AnyAsync(p => p.Code == code && p.Id != exclude, ct);
+        // lower(code) = lower(@code): case-insensitive, and the same expression as the unique ix_points_code index.
+        return db.Points.AnyAsync(p => p.Code.ToLower() == code.ToLower() && p.Id != exclude, ct);
     }
 
     public async Task<NearestPoint?> FindNearestAsync(double lon, double lat, double meters, Guid? excludeId, CancellationToken ct)

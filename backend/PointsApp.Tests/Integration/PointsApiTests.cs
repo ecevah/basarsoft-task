@@ -2,8 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using PointsApp.Application.Geo;
 using PointsApp.Application.Points;
+using PointsApp.Infrastructure.Persistence;
 
 namespace PointsApp.Tests.Integration;
 
@@ -65,6 +69,32 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         var problem = await Problem(response);
         Assert.Equal("https://points.local/problems/duplicate-code", problem.GetProperty("type").GetString());
         Assert.Equal("Bu kod zaten kullanılıyor.", problem.GetProperty("errors").GetProperty("code")[0].GetString());
+    }
+
+    [DockerFact]
+    public async Task Duplicate_code_ignores_case()
+    {
+        await Created(Point("D-001", 32.85, 39.93));
+
+        var response = await Post(Point("d-001", 30.0, 38.0));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("https://points.local/problems/duplicate-code", (await Problem(response)).GetProperty("type").GetString());
+    }
+
+    [DockerFact]
+    public async Task Database_rejects_codes_that_differ_only_in_case()
+    {
+        // Bypasses the API's check: the unique index on lower(code) is the final arbiter.
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        const string insert = "INSERT INTO points (id, name, code, category, location) " +
+                              "VALUES (gen_random_uuid(), 'Test', {0}, 'Depo', ST_SetSRID(ST_MakePoint(30, 38), 4326))";
+        await db.Database.ExecuteSqlRawAsync(insert, "ABC-1");
+
+        var ex = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(insert, "abc-1"));
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, ex.SqlState);
+        Assert.Equal("ix_points_code", ex.ConstraintName);
     }
 
     [DockerFact]

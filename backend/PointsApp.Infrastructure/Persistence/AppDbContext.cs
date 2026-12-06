@@ -33,8 +33,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         point.Property(p => p.CreatedAt).HasDefaultValueSql("now()");
 
         point.HasIndex(p => p.Location).HasMethod("gist").HasDatabaseName("ix_points_location");
-        point.HasIndex(p => p.Code).IsUnique().HasDatabaseName("ix_points_code");
         point.HasIndex(p => p.Category).HasDatabaseName("ix_points_category");
-        // ix_points_location_geog ((location::geography)) is an expression index EF cannot model: see the migration.
+        // Expression indexes EF cannot model, created in migrations:
+        // ix_points_location_geog ((location::geography)), see InitialCreate;
+        // ix_points_code UNIQUE (lower(code)), so "abc-1" and "ABC-1" cannot both exist, see CaseInsensitiveCodeIndex.
     }
 }
