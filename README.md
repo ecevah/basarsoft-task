@@ -70,7 +70,7 @@ Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler
 | 7 | Koordinat sistemi | Tıklanan nokta 4326 ve 3857 olarak gösterilir; iki sistem de saklanır (3857 veritabanında türetilir) | Unit (`WebMercator`), integration (C# ↔ PostGIS ≤ 1 mm) |
 | 8 | Dışa aktarma | Tablodaki filtrelerle GeoJSON (RFC 7946) ve CSV; mekânsal sonuç panelinden seçili noktaların GeoJSON'u | Unit (GeoJSON/CSV yazıcı), integration (3 export testi) |
 | 9 | Katman yönetimi | OSM altlığı (ve üç alternatif + "Altlık yok"), nokta katmanı, Türkiye il sınırları (geoBoundaries); haritanın sağ altındaki "Katmanlar" (Layers) ile açma/kapama | Elle |
-| 10 | Teknik beklentiler | Katmanlı backend, RFC 7807 hata yanıtları, istemci ve sunucuda aynı form kuralları, README | 96 backend + 6 frontend test, `npm run build` + `npm run lint` uyarısız |
+| 10 | Teknik beklentiler | Katmanlı backend, RFC 7807 hata yanıtları, istemci ve sunucuda aynı form kuralları, README | 97 backend + 6 frontend test, `npm run build` + `npm run lint` uyarısız |
 
 Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-map.md](docs/requirements-map.md)
 
@@ -86,7 +86,7 @@ Ayrıntılı eşleme (alt madde → endpoint, dosya, test): [docs/requirements-m
 | 10 000+ kayıt performans yaklaşımı | Yapıldı | GIST index'ler, cluster, bbox stratejisi; EXPLAIN ve ölçümler aşağıda |
 | Basit authentication | Yapılmadı | Ödevin kapsamında değil (Bilinçli tercihler) |
 | Loglama | Yapıldı | Serilog, istek başına tek satır; 4xx Warning, 5xx Error |
-| Unit / integration test | Yapıldı | 96 backend testi (integration'lar gerçek PostGIS ile, Testcontainers) + 6 frontend testi (Vitest) |
+| Unit / integration test | Yapıldı | 97 backend testi (integration'lar gerçek PostGIS ile, Testcontainers) + 6 frontend testi (Vitest) |
 
 ## Mimari
 
@@ -148,7 +148,7 @@ Bağımlılık yönü `Api → Application ← Infrastructure`: Application, ver
 | GET | `/api/points/export?format=geojson\|csv&<tablo filtreleri>` | Dışa aktarma (CSV: UTF-8 BOM, `;` ayraç) |
 | POST | `/api/points/export` | `{ ids: [...] }` ile seçili noktaların GeoJSON'u (mekânsal sonuç paneli); en fazla 10 000 id, fazlası 400 |
 | GET | `/api/meta/categories` | Kategori listesi |
-| GET | `/api/health` | Veritabanı kontrolü |
+| GET | `/api/health` | Veritabanı kontrolü (ASP.NET Core health check, `AddDbContextCheck<AppDbContext>`): 200 `Healthy` / 503 `Unhealthy` |
 
 Her hata RFC 7807 ProblemDetails olarak döner (`type`, `title`, `detail`, `traceId`; 400'de alan bazında
 `errors`). Kod çakışması 409 `duplicate-code`, yakın nokta 409 `near-duplicate` (en yakın kayıt `nearest` alanında).
@@ -364,8 +364,8 @@ cd backend && dotnet test
 ```
 
 **Integration testler için Docker çalışıyor olmalıdır.** Testcontainers her çalıştırmada geçici bir PostGIS
-container'ı açar. Docker yoksa 32 integration test başarısız sayılmaz, gerekçesiyle birlikte *skipped* olarak
-raporlanır; yalnızca 64 unit test koşar. 96 testin tamamı için önce Docker'ı başlatın.
+container'ı açar. Docker yoksa 33 integration test başarısız sayılmaz, gerekçesiyle birlikte *skipped* olarak
+raporlanır; yalnızca 64 unit test koşar. 97 testin tamamı için önce Docker'ı başlatın.
 
 
 - **Unit:** `WebMercator` dönüşümü (Ankara referans değeri PostGIS'ten alındı); validasyon kuralları (alan

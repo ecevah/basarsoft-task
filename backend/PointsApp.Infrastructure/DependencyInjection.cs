@@ -17,6 +17,9 @@ public static class DependencyInjection
             .UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite())
             .UseSnakeCaseNamingConvention());
 
+        // GET /api/health: opens a connection through the same DbContext the API uses (CanConnectAsync).
+        services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
+
         services.AddScoped<IPointRepository, PointRepository>();
         services.AddScoped<DbSeeder>();
         return services;

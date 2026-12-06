@@ -54,6 +54,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.MapControllers();
+app.MapHealthChecks("/api/health"); // 200 "Healthy" / 503 "Unhealthy"
 
 var seedDemoData = app.Configuration.GetValue<bool>($"{PointsOptions.SectionName}:{nameof(PointsOptions.SeedDemoData)}");
 await DatabaseInitializer.InitializeAsync(app.Services, seed: seedDemoData);

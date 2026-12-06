@@ -133,7 +133,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 | 10.000+ kayıt performans yaklaşımı | aynı endpoint'ler | `db/seed-10k.sql`, `db/explain.sql`, `db/explain-pitfalls.sql`, GIST index'leri (`ix_points_location`, `ix_points_location_geog`), sunucu tarafı sayfalama | cluster (zoom 17'de çözülür) + stil cache + bbox strategy | Kanıt: `db/explain/explain-10k.txt`, `db/explain/index-pitfalls-10k.txt`, `db/perf/api-10k.txt`, `db/perf/browser-10k.md` (otomatik test değil) | ✅ README'de EXPLAIN ve performans tabloları |
 | Basit authentication | — | — | — | — | ✖ Bilinçli olarak yok. README'de belirtildi. |
 | Loglama | tüm istekler | `Api/Program.cs` (Serilog, `UseSerilogRequestLogging`: 4xx → Warning, 5xx → Error), `GlobalExceptionHandler.cs` (500'de stack trace) | — | Otomatik test yok, elle doğrulandı (smoke test logu) | ✅ |
-| Unit / integration test | — | `backend/PointsApp.Tests` (xUnit, WebApplicationFactory, Testcontainers) | — | 96 backend testi (`dotnet test backend`), 6 frontend testi (`npm test`) | ✅ |
+| Unit / integration test | — | `backend/PointsApp.Tests` (xUnit, WebApplicationFactory, Testcontainers) | — | 97 backend testi (`dotnet test backend`), 6 frontend testi (`npm test`) | ✅ |
 
 ---
 

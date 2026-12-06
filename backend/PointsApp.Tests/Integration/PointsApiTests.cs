@@ -143,6 +143,16 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync($"/api/points/{created.Id}")).StatusCode);
     }
 
+    // ---------- health ----------
+
+    [DockerFact]
+    public async Task Health_reports_healthy_when_the_database_is_reachable()
+    {
+        var response = await _client.GetAsync("/api/health");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
     // ---------- list / features / export ----------
 
     [DockerFact]
