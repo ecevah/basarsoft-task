@@ -31,11 +31,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("TRUNCATE points");
     }
 
-    public Task InitializeAsync() => _db.StartAsync();
+    // xUnit creates class fixtures even when every test is skipped; without Docker there is nothing to start.
+    public Task InitializeAsync() => DockerRequired.IsAvailable ? _db.StartAsync() : Task.CompletedTask;
 
     async Task IAsyncLifetime.DisposeAsync()
     {
         await base.DisposeAsync();
-        await _db.DisposeAsync();
+        if (DockerRequired.IsAvailable)
+            await _db.DisposeAsync();
     }
 }

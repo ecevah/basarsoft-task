@@ -19,7 +19,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
 
     // ---------- create / near-duplicate / duplicate code ----------
 
-    [Fact]
+    [DockerFact]
     public async Task Create_returns_201_with_both_coordinate_systems()
     {
         var response = await Post(Point("D-001", 32.85, 39.93));
@@ -35,7 +35,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.True(dto.CreatedAt > DateTimeOffset.UtcNow.AddMinutes(-1));
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Create_then_near_duplicate_returns_409_and_force_returns_201()
     {
         await Created(Point("D-001", 32.85, 39.93, "Ankara Depo"));
@@ -54,7 +54,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(HttpStatusCode.Created, (await Post(near, force: true)).StatusCode);
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Duplicate_code_returns_409_even_with_force()
     {
         await Created(Point("D-001", 32.85, 39.93));
@@ -67,7 +67,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal("Bu kod zaten kullanılıyor.", problem.GetProperty("errors").GetProperty("code")[0].GetString());
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Invalid_body_returns_validation_problem_with_field_errors()
     {
         var response = await _client.PostAsJsonAsync("/api/points", new { });
@@ -80,7 +80,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
 
     // ---------- read / update / delete ----------
 
-    [Fact]
+    [DockerFact]
     public async Task Get_missing_returns_404_problem()
     {
         var response = await _client.GetAsync($"/api/points/{Guid.NewGuid()}");
@@ -92,7 +92,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.True(problem.TryGetProperty("traceId", out _));
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Update_same_code_and_location_returns_200()
     {
         var created = await Created(Point("D-001", 32.85, 39.93));
@@ -105,7 +105,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.NotNull(dto.UpdatedAt);
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Update_code_taken_by_other_returns_409()
     {
         await Created(Point("D-001", 32.85, 39.93));
@@ -117,7 +117,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal("https://points.local/problems/duplicate-code", (await Problem(response)).GetProperty("type").GetString());
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Update_location_near_other_returns_409_then_force_200_and_moves_3857()
     {
         await Created(Point("D-001", 32.85, 39.93));
@@ -134,7 +134,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(y, dto.Y3857, 1e-3);
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Delete_returns_204_then_404()
     {
         var created = await Created(Point("D-001", 32.85, 39.93));
@@ -145,7 +145,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
 
     // ---------- list / features / export ----------
 
-    [Fact]
+    [DockerFact]
     public async Task List_filters_sorts_and_pages_on_the_server()
     {
         await Created(Point("D-001", 32.85, 39.93, "Ankara Depo", "Depo"));
@@ -172,7 +172,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/points?sort=location")).StatusCode);
     }
 
-    [Theory]
+    [DockerTheory]
     [InlineData("kizilay", "K-001")]
     [InlineData("KIZILAY", "K-001")]
     [InlineData("kızılay", "K-001")]
@@ -190,7 +190,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(expectedCode, Assert.Single(result.Items).Code);
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Features_returns_rfc7946_collection_limited_to_bbox()
     {
         await Created(Point("D-001", 32.85, 39.93));
@@ -206,7 +206,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/points/features?bbox=1,2,3")).StatusCode);
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Export_csv_uses_table_filters_and_utf8_bom()
     {
         await Created(Point("O-001", 29.01, 41.08, "Levent Ofis", "Ofis"));
@@ -223,7 +223,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Contains(";O-001;", lines[1]);
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Export_geojson_has_geo_json_content_type()
     {
         await Created(Point("O-001", 29.01, 41.08));
@@ -239,7 +239,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
     /// circle in 3857 covers only ≈390 m on the ground and would miss the 450 m point. The geography query must
     /// include the point 450 m north and exclude the one 550 m north.
     /// </summary>
-    [Fact]
+    [DockerFact]
     public async Task Export_by_ids_returns_those_points_in_order_and_rejects_empty_or_oversized_lists()
     {
         var a = await Created(Point("D-001", 32.85, 39.93));
@@ -264,7 +264,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(HttpStatusCode.OK, max.StatusCode); // exactly the limit is allowed
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Buffer_500_is_geodesic()
     {
         const double lon = 27.1428, lat = 38.4237;
@@ -280,7 +280,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.InRange(hit.DistanceMeters, 440, 455);
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Buffer_results_are_sorted_by_distance()
     {
         const double lon = 27.1428, lat = 38.4237;
@@ -293,7 +293,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(["NEAR", "FAR"], items.Select(i => i.Code));
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Buffer_with_unsupported_radius_returns_400()
     {
         var response = await _client.PostAsJsonAsync("/api/spatial/buffer", new BufferRequest(27.14, 38.42, 750));
@@ -306,7 +306,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
     /// directly in EPSG:4326 and the boundary points share its exact coordinates, so no floating-point noise
     /// from a projection round-trip can make this test flaky.
     /// </summary>
-    [Fact]
+    [DockerFact]
     public async Task Within_includes_boundary_point()
     {
         await Created(Point("CORNER", 27.0, 38.4));
@@ -319,7 +319,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(["CORNER", "EDGE", "INSIDE"], items.Select(i => i.Code).Order());
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Within_valid_polygon_with_srid_returns_200()
     {
         await Created(Point("INSIDE", 27.05, 38.45));
@@ -331,7 +331,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Single((await response.Content.ReadFromJsonAsync<ItemsResult<PointDto>>())!.Items);
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Within_invalid_polygon_returns_400()
     {
         double[][] bowTie = [[27.0, 38.4], [27.1, 38.5], [27.1, 38.4], [27.0, 38.5], [27.0, 38.4]];
@@ -343,7 +343,7 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
     }
 
     /// <summary>The C# formula and PostGIS/PROJ (generated columns) must agree to within 1 mm, in metres.</summary>
-    [Theory]
+    [DockerTheory]
     [InlineData(32.8597, 39.9334)]
     [InlineData(27.1428, 38.4237)]
     [InlineData(43.3800, 38.5010)]

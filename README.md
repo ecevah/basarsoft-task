@@ -362,7 +362,10 @@ veride sunucu tarafı cluster ya da vector tile gerekir.
 cd backend && dotnet test
 ```
 
-93 test (Docker gerekir; integration testler Testcontainers ile geçici bir PostGIS container'ı açar):
+**Integration testler için Docker çalışıyor olmalıdır.** Testcontainers her çalıştırmada geçici bir PostGIS
+container'ı açar. Docker yoksa 31 integration test başarısız sayılmaz, gerekçesiyle birlikte *skipped* olarak
+raporlanır; yalnızca 62 unit test koşar. 93 testin tamamı için önce Docker'ı başlatın.
+
 
 - **Unit:** `WebMercator` dönüşümü (Ankara referans değeri PostGIS'ten alındı); validasyon kuralları (alan
   sınırları, kod biçimi, sıralama whitelist'i, sayfalama, buffer yarıçapı, poligon kapalılığı/geçerliliği/köşe
