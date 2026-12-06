@@ -100,6 +100,8 @@ public class PointQueryValidatorTests
     [InlineData("name")]
     [InlineData("createdAt")]
     [InlineData("CODE")]
+    [InlineData("lat")]
+    [InlineData("lon")]
     public void Whitelisted_sort_passes(string sort) =>
         _validator.TestValidate(new PointQuery { Sort = sort }).ShouldNotHaveAnyValidationErrors();
 

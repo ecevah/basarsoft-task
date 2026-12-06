@@ -52,6 +52,11 @@ public sealed class PointRepository(AppDbContext db) : IPointRepository
             (PointSortField.Code, true) => query.OrderByDescending(p => p.Code),
             (PointSortField.Category, false) => query.OrderBy(p => p.Category),
             (PointSortField.Category, true) => query.OrderByDescending(p => p.Category),
+            // Npgsql translates Location.Y / Location.X to ST_Y(location) / ST_X(location).
+            (PointSortField.Lat, false) => query.OrderBy(p => p.Location.Y),
+            (PointSortField.Lat, true) => query.OrderByDescending(p => p.Location.Y),
+            (PointSortField.Lon, false) => query.OrderBy(p => p.Location.X),
+            (PointSortField.Lon, true) => query.OrderByDescending(p => p.Location.X),
             (_, false) => query.OrderBy(p => p.CreatedAt),
             (_, true) => query.OrderByDescending(p => p.CreatedAt),
         };

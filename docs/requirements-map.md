@@ -45,7 +45,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 | İsme göre filtreleme | `GET /api/points?name=` (LIKE, `lower(translate(…, 'İIı', 'iii'))`) | `PointRepository.cs` (`ListAsync`) | `QueryModal.tsx` (300 ms debounce) | `PointsApiTests.List_filters_sorts_and_pages_on_the_server`, `PointsApiTests.Name_search_folds_turkish_dotted_and_dotless_i` | ✅ |
 | Kategoriye göre filtreleme | `GET /api/points?category=` | `PointRepository.cs` (`ListAsync`) | `QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
 | Numaraya göre arama | `GET /api/points?code=` (LIKE, Türkçe İ/ı normalizasyonu, `%`/`_` kaçışlı) | `PointRepository.cs` (`ListAsync`, `Contains`) | `QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
-| Sıralama | `GET /api/points?sort=&dir=` (whitelist) | `App/Points/PointSorting.cs`, `PointRepository.cs` | `QueryModal.tsx` (kolon başlığı + ok) | `PointsApiTests.List_filters_sorts_and_pages_on_the_server`, `Unit/PointQueryValidatorTests.*` | ✅ |
+| Sıralama (ad, numara, kategori, enlem, boylam, tarih) | `GET /api/points?sort=&dir=` (whitelist) | `App/Points/PointSorting.cs`, `PointRepository.cs` | `QueryModal.tsx` (kolon başlığı + ok) | `PointsApiTests.List_filters_sorts_and_pages_on_the_server`, `PointsApiTests.List_sorts_by_latitude_and_longitude`, `Unit/PointQueryValidatorTests.*` | ✅ |
 | Satıra tıklayınca bul, merkeze al, vurgula | — (satırdaki `x3857`/`y3857` kullanılır) | `PointDto` | `QueryModal.tsx` + `view.animate` + highlight katmanı (`web/map/layers.ts`) | elle (tarayıcı) | ✅ |
 
 ### 4. Haritada Gösterim
@@ -133,7 +133,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 | 10.000+ kayıt performans yaklaşımı | aynı endpoint'ler | `db/seed-10k.sql`, `db/explain.sql`, `db/explain-pitfalls.sql`, GIST index'leri (`ix_points_location`, `ix_points_location_geog`), sunucu tarafı sayfalama | cluster (zoom 17'de çözülür) + stil cache + bbox strategy | Kanıt: `db/explain/explain-10k.txt`, `db/explain/index-pitfalls-10k.txt`, `db/perf/api-10k.txt`, `db/perf/browser-10k.md` (otomatik test değil) | ✅ README'de EXPLAIN ve performans tabloları |
 | Basit authentication | — | — | — | — | ✖ Bilinçli olarak yok. README'de belirtildi. |
 | Loglama | tüm istekler | `Api/Program.cs` (Serilog, `UseSerilogRequestLogging`: 4xx → Warning, 5xx → Error), `GlobalExceptionHandler.cs` (500'de stack trace) | — | Otomatik test yok, elle doğrulandı (smoke test logu) | ✅ |
-| Unit / integration test | — | `backend/PointsApp.Tests` (xUnit, WebApplicationFactory, Testcontainers) | — | 93 test, `dotnet test backend` | ✅ |
+| Unit / integration test | — | `backend/PointsApp.Tests` (xUnit, WebApplicationFactory, Testcontainers) | — | 96 backend testi (`dotnet test backend`), 6 frontend testi (`npm test`) | ✅ |
 
 ---
 

@@ -92,22 +92,18 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
   }
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
-  const header = (field: SortField | null, label: string) => (
+  const header = (field: SortField, label: string) => (
     <Table.Th>
-      {field ? (
-        <UnstyledButton onClick={() => toggleSort(field)} className="sort-button" aria-label={`${label} sütununa göre sırala`}>
-          {label}
-          {sort.field !== field ? (
-            <IconSelector size={14} className="sort-idle" />
-          ) : sort.dir === 'asc' ? (
-            <IconChevronUp size={14} />
-          ) : (
-            <IconChevronDown size={14} />
-          )}
-        </UnstyledButton>
-      ) : (
-        label
-      )}
+      <UnstyledButton onClick={() => toggleSort(field)} className="sort-button" aria-label={`${label} sütununa göre sırala`}>
+        {label}
+        {sort.field !== field ? (
+          <IconSelector size={14} className="sort-idle" />
+        ) : sort.dir === 'asc' ? (
+          <IconChevronUp size={14} />
+        ) : (
+          <IconChevronDown size={14} />
+        )}
+      </UnstyledButton>
     </Table.Th>
   );
 
@@ -158,8 +154,8 @@ export function QueryModal({ opened, onClose, onLocate }: QueryModalProps) {
               {header('name', 'Ad')}
               {header('code', 'Numara')}
               {header('category', 'Kategori')}
-              {header(null, 'Enlem')}
-              {header(null, 'Boylam')}
+              {header('lat', 'Enlem')}
+              {header('lon', 'Boylam')}
               {header('createdAt', 'Oluşturulma Tarihi')}
             </Table.Tr>
           </Table.Thead>

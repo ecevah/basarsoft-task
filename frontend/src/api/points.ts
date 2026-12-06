@@ -8,7 +8,7 @@ export interface PointQuery {
   name?: string;
   code?: string;
   category?: Category | null;
-  sort?: 'name' | 'code' | 'category' | 'createdAt';
+  sort?: 'name' | 'code' | 'category' | 'lat' | 'lon' | 'createdAt';
   dir?: 'asc' | 'desc';
   page?: number;
   pageSize?: number;

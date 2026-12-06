@@ -1,6 +1,6 @@
 namespace PointsApp.Application.Points;
 
-public enum PointSortField { CreatedAt, Name, Code, Category }
+public enum PointSortField { CreatedAt, Name, Code, Category, Lat, Lon }
 
 /// <summary>Whitelist for the user-supplied sort parameters: nothing from the query string ever reaches SQL as text.</summary>
 public static class PointSorting
@@ -12,6 +12,8 @@ public static class PointSorting
             ["name"] = PointSortField.Name,
             ["code"] = PointSortField.Code,
             ["category"] = PointSortField.Category,
+            ["lat"] = PointSortField.Lat,
+            ["lon"] = PointSortField.Lon,
         };
 
     public static readonly IReadOnlySet<string> Directions =

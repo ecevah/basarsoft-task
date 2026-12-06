@@ -172,6 +172,21 @@ public class PointsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAs
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/points?sort=location")).StatusCode);
     }
 
+    [DockerFact]
+    public async Task List_sorts_by_latitude_and_longitude()
+    {
+        await Created(Point("ANK", 32.85, 39.93));
+        await Created(Point("ANT", 30.71, 36.88));
+        await Created(Point("IST", 28.98, 41.01));
+
+        async Task<string[]> Codes(string query) =>
+            (await _client.GetFromJsonAsync<PagedResult<PointDto>>($"/api/points?{query}"))!.Items.Select(p => p.Code).ToArray();
+
+        Assert.Equal(["ANT", "ANK", "IST"], await Codes("sort=lat&dir=asc"));
+        Assert.Equal(["IST", "ANK", "ANT"], await Codes("sort=lat&dir=desc"));
+        Assert.Equal(["IST", "ANT", "ANK"], await Codes("sort=lon&dir=asc"));
+    }
+
     [DockerTheory]
     [InlineData("kizilay", "K-001")]
     [InlineData("KIZILAY", "K-001")]
