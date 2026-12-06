@@ -168,6 +168,12 @@ Frontend bu yapıyı okuyarak alan hatalarını form alanlarının altında, yak
 - **Poligon içi `ST_Covers`:** `ST_Within` sınırın tam üstündeki noktayı dışarıda sayar. Kullanıcı
   açısından kenara denk gelen nokta seçilmiş olmalıdır; `ST_Covers(@polygon, location)` sınırı dahil eder ve aynı
   GIST index'i kullanır. Bir integration testi köşedeki ve kenardaki noktaların bulunduğunu doğrular.
+- **Poligon kenarları sıklaştırılır:** Kullanıcı kenarları EPSG:3857'de düz çizer, PostGIS ise 4326 geometrisinde
+  kenarı enlem/boylam düzleminde düz kabul eder. Enlem Mercator y'sine doğrusal bağlı olmadığından yalnızca köşeleri
+  dönüştürmek eğik kenarları büker: 26°D 36°K → 45°D 42°K kenarının ortasında sapma ~7 km'dir ve ekranda poligonun
+  içinde görünen nokta dışarıda sayılır. İstemci eğik kenarlara 3857'de her 0,1° enlemde bir ara köşe ekleyip sonra
+  dönüştürür (kalan sapma ~2 m; köşe sayısı API sınırı olan 1000'in altında tutulur). Yatay ve dikey kenarlar iki
+  sistemde de düz olduğundan dikdörtgen 5 köşe olarak gider (`toGeoJsonPolygon`).
 - **Geçersiz poligon:** Kendini kesen poligon (NTS `IsValid`) 400 ile reddedilir; arayüz "Geçersiz poligon
   (kenarlar kesişiyor)." bildirimi gösterir. Doğrulama tek yerde, sunucudadır.
 - **Konum güncelleme:** PUT konumu da günceller (PDF "kayıt bilgileri güncellenebilmeli" diyor, konumu hariç
