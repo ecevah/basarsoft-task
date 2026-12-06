@@ -373,14 +373,13 @@ cd backend && dotnet test
   GeoJSON, CSV/GeoJSON export, id listesiyle export (sıra, boş liste ve 10 000 sınırı), buffer'ın jeodezik olması (450 m var, 550 m yok) ve mesafe sırası, desteklenmeyen
   yarıçap, poligon sınırındaki noktalar, SRID'li geçerli poligon, geçersiz poligon, C# ↔ PostGIS Mercator eşitliği.
 
-Frontend için otomatik test yok; akışlar tarayıcıda elle doğrulandı. Tip kontrolü ve lint:
-`cd frontend && npm run build && npm run lint`.
+Frontend'de Vitest ile `toGeoJsonPolygon` test edilir: uzun eğik kenarın ~50 m içindeki nokta sıklaştırılmış
+halkada içeride kalır (yalnızca köşe dönüşümünde dışarıda kalır), dikdörtgen 5 köşe kalır, çıktı her durumda kapalı
+ve en fazla 1000 köşedir. Diğer akışlar tarayıcıda elle doğrulandı. Test, tip kontrolü ve lint:
+`cd frontend && npm test && npm run build && npm run lint`.
 
 ## Bilinen sınırlamalar
 
-- **Poligon kenarları:** Poligon ekranda (EPSG:3857) çizilir, sorgu 4326'da çalışır; iki köşe arasındaki düz
-  kenar iki sistemde birebir aynı çizgi değildir. Şehir ölçeğinde fark ihmal edilebilir, ülke ölçeğinde kenara
-  çok yakın noktalarda sonuç farklı olabilir. Dikdörtgen etkilenmez (kenarları enlem/boylam çizgileridir).
 - **Açılış görünümünde tüm noktalar istenir:** Ayrıntısı Performans bölümünde.
 - **Aynı koordinattaki noktalar:** Yakın nokta uyarısı onaylanarak aynı yere birden fazla nokta eklenebilir.
   Bunlar en yakın zoomda da tek cluster olarak kalır; tıklanınca popup "1 / N aynı konumda" ile aralarında gezdirir.
