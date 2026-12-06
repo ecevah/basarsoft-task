@@ -62,8 +62,8 @@ Development ortamında API, migration'ları uygular ve 30 demo noktasını ekler
 | # | Gereksinim | Nasıl karşılandı | Doğrulama |
 |---|---|---|---|
 | 1 | Harita açılması | Tek sayfa; üstte toolbar, altında OpenLayers 10 haritası, OSM altlığı, açılışta Türkiye görünümü; alt çubukta fare konumu 4326 ve 3857 olarak | Elle |
-| 2 | Nokta ekleme | "Nokta ekle" (Add Point) → haritaya tıklama → modal (ad, kod, açıklama, kategori); kayıtta id, 4326 `location`, 3857 generated kolonlar, `created_at`; 10 m içinde nokta varsa uyarı ve onayla ekleme | Integration (ekleme, 409 → `force`), elle |
-| 3 | Listeleme / sorgulama | "Noktaları sorgula" (Query Points) modal'ı: ad, numara, kategori, enlem, boylam, tarih kolonları; ad/kategori/numara filtresi, sıralama ve sayfalama sunucuda; satıra tıklayınca harita oraya gider ve nokta vurgulanır | Integration (filtre, sıralama, sayfalama, Türkçe arama), elle |
+| 2 | Nokta ekleme | "Add Point" (title: Nokta ekle) → haritaya tıklama → modal (ad, kod, açıklama, kategori); kayıtta id, 4326 `location`, 3857 generated kolonlar, `created_at`; 10 m içinde nokta varsa uyarı ve onayla ekleme | Integration (ekleme, 409 → `force`), elle |
+| 3 | Listeleme / sorgulama | "Query Points" (title: Noktaları sorgula) modal'ı: ad, numara, kategori, enlem, boylam, tarih kolonları; ad/kategori/numara filtresi, sıralama ve sayfalama sunucuda; satıra tıklayınca harita oraya gider ve nokta vurgulanır | Integration (filtre, sıralama, sayfalama, Türkçe arama), elle |
 | 4 | Haritada gösterim | Açılışta bbox ile tüm noktalar; kategoriye göre renk; cluster, zoom 17'de tamamen çözülür; cluster'a tıklayınca yakınlaşır | Integration (bbox GeoJSON), elle |
 | 5 | Güncelleme ve silme | Noktaya tıklayınca popup; düzenleme (konum dahil) ve onaylı silme | Integration (güncelleme 3 senaryo, silme), elle |
 | 6 | Mekânsal sorgu | A: 500/1000/5000 m jeodezik buffer, mesafeye göre sıralı liste; B: dikdörtgen; C: serbest poligon (Backspace ile son köşe geri alınır); bulunanlar listelenir ve vurgulanır | Integration (jeodezik buffer, sıralama, sınırdaki noktalar, geçersiz poligon), elle |
@@ -223,9 +223,10 @@ sayılarının değişmediği tarayıcıda doğrulandı.
   (Ankara–İstanbul: küre 351,14 km, elipsoid `ST_Distance(geography)` 351,87 km, fark binde 2).
 - **Düzen ödevdeki gibi: üstte araç çubuğu, altında harita.** Araç çubuğu ve harita ayrı birer karttır; haritaya
   ait her şey (zoom, katmanlar, lejant, ölçek, atıf, sonuç paneli, araç ipucu) harita kartının içinde durur.
-- **Düğme adları Türkçe, ödevdeki adlar da duruyor.** "Nokta ekle", "Noktaları sorgula", "Tampon", "Dikdörtgen",
-  "Poligon", "Ölçüm", "Dışa aktar", "Katmanlar"; her düğmenin `aria-label`'ı ve üzerine gelince çıkan başlığı ödev
-  metnindeki adı da içerir, ör. "Nokta ekle (Add Point)". Araç çubuğu her genişlikte tek satırdır: ~1344 px altında
+- **Ödevin adını verdiği iki düğme ödevdeki gibi yazılır.** "Add Point" ve "Query Points" ödev metninde tırnak
+  içinde geçtiği için görünür metinleri İngilizcedir; Türkçe karşılıkları `aria-label`'da ve üzerine gelince çıkan
+  başlıktadır, ör. "Add Point (Nokta ekle)". Diğer düğmeler Türkçedir ("Tampon", "Dikdörtgen", "Poligon", "Ölçüm",
+  "Dışa aktar", "Katmanlar"); onların başlığı da ödevdeki adı içerir, ör. "Tampon (Buffer)". Araç çubuğu her genişlikte tek satırdır: ~1344 px altında
   Dışa aktar, ~1072 px altında bütün düğmeler yalnızca ikon olur. Dolu düğmelerde beyaz metin kontrastı 5,0:1,
   soluk metinde 5,4:1 (WCAG AA).
 - **Katmanlar ve altlık haritanın sağ altındaki "Katmanlar" düğmesinden seçilir.** Düğme zoom düğmeleriyle aynı

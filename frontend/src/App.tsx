@@ -239,7 +239,7 @@ export default function App() {
 
   function handleFormClose() {
     if (editTarget) setEditTarget(null);
-    else addPoint.clear(); // keep "Nokta ekle" active so another location can be picked
+    else addPoint.clear(); // keep "Add Point" active so another location can be picked
   }
 
   async function handleDelete(point: PointDto) {

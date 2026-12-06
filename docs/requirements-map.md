@@ -27,7 +27,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 
 | Alt madde | Endpoint | Backend dosyası | Frontend | Test | Durum |
 |---|---|---|---|---|---|
-| "Add Point" ("Nokta ekle") → haritaya tıklayarak ekleme | `POST /api/points` | `Api/Controllers/PointsController.cs` (`Create`) | `web/tools/useAddPointTool.ts` | `PointsApiTests.Create_returns_201_with_both_coordinate_systems` | ✅ |
+| "Add Point" düğmesi (title: "Nokta ekle") → haritaya tıklayarak ekleme | `POST /api/points` | `Api/Controllers/PointsController.cs` (`Create`) | `web/tools/useAddPointTool.ts` | `PointsApiTests.Create_returns_201_with_both_coordinate_systems` | ✅ |
 | Modal: Ad, Numara/Kod, Açıklama, Kategori | `POST /api/points`, `GET /api/meta/categories` | `App/Points/Dtos.cs` (`PointRequest`), `Api/Controllers/MetaController.cs` | `web/components/PointFormModal.tsx` | `Unit/PointRequestValidatorTests.*` | ✅ |
 | Kayıtta: id, ad, numara, açıklama, kategori | — | `App/Domain/MapPoint.cs`, `Infra/Persistence/AppDbContext.cs`, migration `InitialCreate` | — | `PointsApiTests.Create_returns_201_with_both_coordinate_systems` | ✅ |
 | Kayıtta: koordinat EPSG:4326 | — | `location geometry(Point,4326)`: `AppDbContext.cs` | — | `PointsApiTests.Create_returns_201_with_both_coordinate_systems` | ✅ |
@@ -40,7 +40,7 @@ Kısaltmalar: `App/` = `backend/PointsApp.Application/`, `Infra/` = `backend/Poi
 
 | Alt madde | Endpoint | Backend dosyası | Frontend | Test | Durum |
 |---|---|---|---|---|---|
-| "Query Points" ("Noktaları sorgula") → modal + tablo | `GET /api/points` | `PointsController.cs` (`List`), `PointService.cs` (`ListAsync`) | `web/components/QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
+| "Query Points" düğmesi (title: "Noktaları sorgula") → modal + tablo | `GET /api/points` | `PointsController.cs` (`List`), `PointService.cs` (`ListAsync`) | `web/components/QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
 | Kolonlar: Ad, Numara, Kategori, Enlem, Boylam, Oluşturulma Tarihi | `GET /api/points` | `App/Points/Dtos.cs` (`PointDto`) | `QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |
 | İsme göre filtreleme | `GET /api/points?name=` (LIKE, `lower(translate(…, 'İIı', 'iii'))`) | `PointRepository.cs` (`ListAsync`) | `QueryModal.tsx` (300 ms debounce) | `PointsApiTests.List_filters_sorts_and_pages_on_the_server`, `PointsApiTests.Name_search_folds_turkish_dotted_and_dotless_i` | ✅ |
 | Kategoriye göre filtreleme | `GET /api/points?category=` | `PointRepository.cs` (`ListAsync`) | `QueryModal.tsx` | `PointsApiTests.List_filters_sorts_and_pages_on_the_server` | ✅ |

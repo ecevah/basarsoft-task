@@ -24,8 +24,8 @@ interface ToolbarProps {
 }
 
 /**
- * Header card above the map. Labels are Turkish; each button also carries its name from the assignment text ("Add
- * Point", "Query Points", …) in aria-label and title. Tools are grouped: data, spatial selection, measuring; export
+ * Header card above the map. "Add Point" and "Query Points" show the assignment's names, with the Turkish name in
+ * aria-label and title; the other labels are Turkish, with the assignment's name ("Buffer", "Rectangle", …) there. Tools are grouped: data, spatial selection, measuring; export
  * sits at the far end. "Katmanlar" (Layers) is a map control, in the map's bottom-right corner (LayerPanel).
  */
 export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: ToolbarProps) {
@@ -49,8 +49,8 @@ export function Toolbar({ tool, onToggle, onQuery, bufferRadius, onBuffer }: Too
         </div>
       </div>
       <div className="toolbar-tools">
-        <Button {...toolbarButton(<IconMapPinPlus {...ICON} />, 'Nokta ekle', 'Add Point', tool === 'addPoint')} onClick={() => onToggle('addPoint')} />
-        <Button {...toolbarButton(<IconTable {...ICON} />, 'Noktaları sorgula', 'Query Points')} onClick={onQuery} />
+        <Button {...toolbarButton(<IconMapPinPlus {...ICON} />, 'Add Point', 'Nokta ekle', tool === 'addPoint')} onClick={() => onToggle('addPoint')} />
+        <Button {...toolbarButton(<IconTable {...ICON} />, 'Query Points', 'Noktaları sorgula')} onClick={onQuery} />
         <span className="toolbar-divider" aria-hidden />
         <Menu position="bottom-start" withinPortal>
           <Menu.Target>
